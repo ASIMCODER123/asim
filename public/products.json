@@ -1,0 +1,170 @@
+{
+  "currency": "aud",
+  "size": {
+    "label": "30 × 30 cm",
+    "note": "12 × 12 in",
+    "price": 35,
+    "gelatoUid": "flat_300x300-mm-12x12-inch_200-gsm-80lb-uncoated_4-0_ver"
+  },
+  "shipping": [
+    {
+      "id": "au",
+      "label": "Australia",
+      "price": 0,
+      "note": "5 to 8 business days",
+      "countries": [
+        "AU"
+      ]
+    },
+    {
+      "id": "world",
+      "label": "Rest of the world",
+      "price": 15,
+      "note": "5 to 12 business days",
+      "countries": [
+        "US",
+        "CA",
+        "GB",
+        "IE",
+        "NZ",
+        "DE",
+        "FR",
+        "NL",
+        "BE",
+        "LU",
+        "AT",
+        "CH",
+        "IT",
+        "ES",
+        "PT",
+        "DK",
+        "SE",
+        "NO",
+        "FI",
+        "PL",
+        "CZ",
+        "SK",
+        "HU",
+        "SI",
+        "HR",
+        "RO",
+        "BG",
+        "GR",
+        "EE",
+        "LV",
+        "LT",
+        "IS",
+        "MT",
+        "CY",
+        "JP",
+        "KR",
+        "SG",
+        "HK",
+        "TW",
+        "MY",
+        "TH",
+        "PH",
+        "ID",
+        "VN",
+        "IN",
+        "AE",
+        "SA",
+        "QA",
+        "IL",
+        "ZA",
+        "BR",
+        "MX",
+        "CL",
+        "CO",
+        "AR"
+      ]
+    }
+  ],
+  "posters": [
+    {
+      "slug": "never-regret-trying",
+      "no": "01",
+      "title": "Never Regret Trying",
+      "quote": "You will never regret trying. You will always regret not starting."
+    },
+    {
+      "slug": "gods-plan",
+      "no": "02",
+      "title": "God's Plan",
+      "quote": "Sometimes your plan needs to fail so that God's plan can prevail."
+    },
+    {
+      "slug": "one-disciplined-day",
+      "no": "03",
+      "title": "One Disciplined Day",
+      "quote": "One disciplined day can teach you more than a year of excuses."
+    },
+    {
+      "slug": "taking-time",
+      "no": "04",
+      "title": "Taking Time",
+      "quote": "Just because it's taking time doesn't mean it's not happening."
+    },
+    {
+      "slug": "consistent",
+      "no": "05",
+      "title": "Consistent",
+      "quote": "You will get further by being consistent at something ordinary than by occasionally being extraordinary at something difficult."
+    },
+    {
+      "slug": "over-and-over",
+      "no": "06",
+      "title": "Over and Over",
+      "quote": "The cost of not improving is living the same life over and over."
+    },
+    {
+      "slug": "feel-it",
+      "no": "07",
+      "title": "Feel It",
+      "quote": "You keep waiting to feel different, but different is something you do before you feel it."
+    },
+    {
+      "slug": "who-you-have-been",
+      "no": "08",
+      "title": "Who You Have Been",
+      "quote": "You will never be who you want to be if you are too attached to who you have been."
+    },
+    {
+      "slug": "do-something",
+      "no": "09",
+      "title": "Do Something",
+      "quote": "Don't let the fact that you can't do everything stop you from doing something."
+    },
+    {
+      "slug": "make-them-different",
+      "no": "10",
+      "title": "Make Them Different",
+      "quote": "You can spend your life wishing things were different, or you can use the life you have to make them different."
+    },
+    {
+      "slug": "afraid-to-live",
+      "no": "11",
+      "title": "Afraid to Live",
+      "quote": "Don't let a life you are afraid to change become a life you are afraid to live."
+    },
+    {
+      "slug": "paid-a-price",
+      "no": "12",
+      "title": "Paid a Price",
+      "quote": "Everyone who has something you want paid a price you didn't see."
+    },
+    {
+      "slug": "the-life-you-want",
+      "no": "13",
+      "title": "The Life You Want",
+      "quote": "You have become very good at describing the life you want, and very comfortable living without it."
+    },
+    {
+      "slug": "another-day",
+      "no": "",
+      "title": "Another Day",
+      "quote": "You were not given another day just to spend it regretting yesterday.",
+      "hidden": true
+    }
+  ]
+}

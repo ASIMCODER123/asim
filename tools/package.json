@@ -1,0 +1,8 @@
+{
+  "name": "kami-store-tools",
+  "private": true,
+  "description": "Helpers for the KAMI store: checks, screenshots and share pictures (the site itself needs no npm packages)",
+  "devDependencies": {
+    "playwright": "^1.63.0"
+  }
+}

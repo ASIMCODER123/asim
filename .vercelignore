@@ -1,0 +1,7 @@
+# Vercel only needs public/, api/ and vercel.json. Everything else stays on your computer.
+tools/
+shots/
+build_html.py
+README.md
+CLAUDE.md
+.claude/
