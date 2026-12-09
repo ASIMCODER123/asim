@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAMI design options</title>
+<meta name="claude:search" content="A page for choosing between four design options for KAMI, a shop of samurai ink art prints with motivational quotes. It is laid out like a printer's proof sheet: four columns, each with the design's name in its own lettering, its colour patches, a picture of its first screen, a close-up of its 3D animation in motion and a button that opens the working design. The four options are a tunnel of shrine gates, a manga slash, prints that break into swirling ink and a crate of prints to flip through.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%23c8372b'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23ffffff' font-family='sans-serif'%3E%E7%B4%99%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
+<!-- Each design's own title lettering, cut down to the letters of the four names -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Tokumin:wght@800&family=Dela+Gothic+One&family=Hina+Mincho&family=Big+Shoulders+Stencil:wght@600&text=ThousandGatesSlInkPrB%20&display=swap">
+<style>
+/* VOICE   everyday and plain: four proofs laid out for one shop owner to choose from
+   IDEA    a printer's proof sheet: four proofs side by side with crop marks and colour patches, waiting for a pick
+   PICTURE each design's own first screen and a close-up of its 3D move, in four columns that line up row by row
+   COLOUR  white proof paper and black ink; KAMI's vermilion only in the seal; each design keeps its own colours in its frames and patches
+   TYPE    Sofia Sans Extra Condensed for the title, each design's own display face for its name, Zen Kaku Gothic New for text
+   LAYOUT  laptop: title and note across the top, then four columns; 720px: two by two; phone: one column in reading order */
+:root{color-scheme:light;--paper:#fff;--ink:#1b1b1b;--ink-2:#4f4f4f;--ink-3:#6e6e6e;--line:rgba(27,27,27,.14);--seal:#c8372b}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font:400 16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+img{display:block;max-width:100%;height:auto}
+.wrap{max-width:1336px;margin:0 auto;padding:0 max(20px,4vw)}
+
+.top{display:flex;align-items:center;height:72px}
+.logo{display:inline-flex;align-items:center;gap:10px;margin:0;font:600 28px/1 "Sofia Sans Extra Condensed",sans-serif;letter-spacing:.02em}
+.logo b{display:grid;place-items:center;width:32px;height:32px;border-radius:3px;background:var(--seal);color:#fff;font:500 18px/1 "Zen Kaku Gothic New",sans-serif;letter-spacing:0}
+
+.intro{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px 48px;align-items:end;padding:32px 0 44px;border-bottom:1px solid var(--line)}
+h1{margin:0;font:600 clamp(52px,6vw,84px)/.95 "Sofia Sans Extra Condensed",sans-serif;text-wrap:balance}
+.intro p{margin:0;max-width:62ch;font-size:17px;color:var(--ink-2)}
+
+/* Four proofs whose rows line up across the sheet: head, name, idea, two frames with captions, the move, the button */
+.sheet{list-style:none;margin:0;padding:48px 0 0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(9,auto);column-gap:40px}
+.proof{grid-row:span 9;display:grid;grid-template-rows:subgrid;row-gap:0}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.no{margin:0;font-size:14px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+.patches{display:flex;gap:4px}
+.patches i{width:16px;height:16px;background:var(--c);box-shadow:inset 0 0 0 1px rgba(27,27,27,.18)}
+.name{margin:0 0 8px;font-size:32px;line-height:1.1;font-weight:400}
+.gates .name{font-family:"Kaisei Tokumin",serif;font-weight:800}
+.slash .name{font-family:"Dela Gothic One",sans-serif}
+.ink .name{font-family:"Hina Mincho",serif}
+.crate .name{font-family:"Big Shoulders Stencil",sans-serif;font-weight:600}
+.idea{margin:0 0 16px}
+
+/* A frame is a picture with printer's crop marks just outside its corners */
+.frame{--mark:#a3a3a3;--m:linear-gradient(var(--mark),var(--mark));display:block;margin:0 -12px;padding:12px;
+  background:var(--m) left 0 top 12px/8px 1px no-repeat,var(--m) left 12px top 0/1px 8px no-repeat,
+    var(--m) right 0 top 12px/8px 1px no-repeat,var(--m) right 12px top 0/1px 8px no-repeat,
+    var(--m) left 0 bottom 12px/8px 1px no-repeat,var(--m) left 12px bottom 0/1px 8px no-repeat,
+    var(--m) right 0 bottom 12px/8px 1px no-repeat,var(--m) right 12px bottom 0/1px 8px no-repeat}
+.frame:hover{--mark:var(--ink)}
+.frame img{width:100%;aspect-ratio:16/10;object-fit:cover;background:#ececea}
+.cap{margin:0 0 12px;font-size:13px;color:var(--ink-3)}
+.moves{margin:4px 0 20px;color:var(--ink-2)}
+.btn{justify-self:start;align-self:start;display:inline-flex;align-items:center;min-height:48px;padding:0 20px;border-radius:6px;background:var(--ink);color:#fff;font-weight:500;font-size:15px;text-decoration:none}
+.btn:hover{background:#3d3d3d}
+.btn:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+.notes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px;margin-top:64px;padding:32px 0 72px;border-top:1px solid var(--line)}
+.notes p{margin:0;font-size:15px;color:var(--ink-2)}
+.notes b{display:block;margin-bottom:4px;font-weight:500;color:var(--ink)}
+.nw{white-space:nowrap}
+
+@media (max-width:1179px){
+  .sheet{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .proof:nth-child(n+3){margin-top:64px}
+  .intro{grid-template-columns:minmax(0,1fr);padding-top:24px}
+  .notes{grid-template-columns:minmax(0,62ch)}
+}
+@media (max-width:600px){
+  .top{height:64px}
+  h1{font-size:52px}
+  .intro p{font-size:16px}
+  .sheet{display:block;padding-top:32px}
+  .proof{display:block;margin-top:0}
+  .proof+.proof{margin-top:56px}
+  .name{font-size:36px}
+  .notes{grid-template-columns:minmax(0,1fr);margin-top:56px;padding-bottom:56px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><p class="logo"><b aria-hidden="true">紙</b><span>KAMI</span></p></header>
+
+<main>
+<section class="intro">
+  <h1>Four designs for KAMI</h1>
+  <p>Each one is a whole shop with every print, the shipping choice and the Buy button. Open them, scroll all the way down and try a print, then pick the one to build the real shop on. Parts can be mixed too, like the opening of one with the shelves of another.</p>
+</section>
+
+<ol class="sheet">
+  <li class="proof gates">
+    <div class="head"><p class="no">1 of 4</p><span class="patches" role="img" aria-label="Colours: vermilion lacquer, dark cedar, cedar green and unbleached cotton"><i style="--c:#d0442b"></i><i style="--c:#14201a"></i><i style="--c:#223428"></i><i style="--c:#f3ecdf"></i></span></div>
+    <h2 class="name">Thousand Gates</h2>
+    <p class="idea">A mountain path lined with vermilion shrine gates, with a print hanging from each one.</p>
+    <a class="frame" href="gates/index.html" tabindex="-1" aria-hidden="true"><img src="previews/gates.jpg" width="960" height="600" alt=""></a>
+    <p class="cap">First screen</p>
+    <a class="frame" href="gates/index.html" tabindex="-1" aria-hidden="true"><img src="previews/gates-move.jpg" width="960" height="600" alt="" loading="lazy"></a>
+    <p class="cap">While scrolling</p>
+    <p class="moves">Scroll to climb. The gates light up one by one, sunlight falls through the gaps and each print swings aside as you pass.</p>
+    <a class="btn" href="gates/index.html">Open Thousand Gates</a>
+  </li>
+  <li class="proof slash">
+    <div class="head"><p class="no">2 of 4</p><span class="patches" role="img" aria-label="Colours: black ink, newsprint white, screen-tone grey and red"><i style="--c:#000"></i><i style="--c:#f5f5f1"></i><i style="--c:#e3e3dd"></i><i style="--c:#d8251d"></i></span></div>
+    <h2 class="name">Slash</h2>
+    <p class="idea">A manga fight scene in black ink and newsprint white, with one red for prices.</p>
+    <a class="frame" href="slash/index.html" tabindex="-1" aria-hidden="true"><img src="previews/slash.jpg" width="960" height="600" alt=""></a>
+    <p class="cap">First screen</p>
+    <a class="frame" href="slash/index.html" tabindex="-1" aria-hidden="true"><img src="previews/slash-move.jpg" width="960" height="600" alt="" loading="lazy"></a>
+    <p class="cap">While scrolling</p>
+    <p class="moves">Scroll and each print is slashed in two with an impact flash. The halves fly apart and the next print slams in.</p>
+    <a class="btn" href="slash/index.html">Open Slash</a>
+  </li>
+  <li class="proof ink">
+    <div class="head"><p class="no">3 of 4</p><span class="patches" role="img" aria-label="Colours: sumi black, stone grey, paper white and a vermilion seal"><i style="--c:#15191c"></i><i style="--c:#e2e6e6"></i><i style="--c:#fbfbfa"></i><i style="--c:#b8392a"></i></span></div>
+    <h2 class="name">Ink</h2>
+    <p class="idea">Quiet sumi ink on stone-grey paper, like ink settling in a bowl of water.</p>
+    <a class="frame" href="ink/index.html" tabindex="-1" aria-hidden="true"><img src="previews/ink.jpg" width="960" height="600" alt=""></a>
+    <p class="cap">First screen</p>
+    <a class="frame" href="ink/index.html" tabindex="-1" aria-hidden="true"><img src="previews/ink-move.jpg" width="960" height="600" alt="" loading="lazy"></a>
+    <p class="cap">While scrolling</p>
+    <p class="moves">Scroll and each print breaks into tens of thousands of ink drops that swirl and settle as the next one. The pointer stirs the ink.</p>
+    <a class="btn" href="ink/index.html">Open Ink</a>
+  </li>
+  <li class="proof crate">
+    <div class="head"><p class="no">4 of 4</p><span class="patches" role="img" aria-label="Colours: cobalt blue, pine, kraft paper and paper white"><i style="--c:#2b4c9b"></i><i style="--c:#d9bc8b"></i><i style="--c:#caa36f"></i><i style="--c:#f7f6f2"></i></span></div>
+    <h2 class="name">Print Bin</h2>
+    <p class="idea">A pine crate of prints on cobalt-blue paper, in warm window light.</p>
+    <a class="frame" href="crate/index.html" tabindex="-1" aria-hidden="true"><img src="previews/crate.jpg" width="960" height="600" alt=""></a>
+    <p class="cap">First screen</p>
+    <a class="frame" href="crate/index.html" tabindex="-1" aria-hidden="true"><img src="previews/crate-move.jpg" width="960" height="600" alt="" loading="lazy"></a>
+    <p class="cap">While scrolling</p>
+    <p class="moves">Scroll, drag or use the arrows to flip through the prints like records. Each one comes up with a kraft paper price tag.</p>
+    <a class="btn" href="crate/index.html">Open Print Bin</a>
+  </li>
+</ol>
+
+<section class="notes" aria-label="Good to know">
+  <p><b>The same shop in all four</b>Every design sells the same prints at the same price: <span class="nw">30 × 30 cm</span> for A$35, with free shipping across Australia and A$15 to the rest of the world.</p>
+  <p><b>Buying in this preview</b>The Buy button only shows a short message here. It takes real payments once the shop goes live.</p>
+  <p><b>Phones and older devices</b>All four work on phones. Without 3D, or with reduced motion turned on, the prints still show, just without the movement.</p>
+</section>
+</main>
+</div>
+</body>
+</html>

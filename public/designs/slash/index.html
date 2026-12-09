@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KAMI | Slash</title>
+<meta name="claude:search" content="A design option for a shop of samurai ink art prints with motivational quotes, styled like a manga fight scene in black, white and one red. Each print stands in 3D on a burst of speed lines; scrolling slashes it in two along a diagonal, the halves and paper scraps fly apart with an impact flash and a sound effect, and the next print slams in. Below, the prints are laid out as panels on a manga page, with the price, shipping choice and a Buy button.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%23d8251d'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23ffffff' font-family='sans-serif'%3E%E7%B4%99%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1p:wght@400;500&display=swap">
+<link rel="stylesheet" href="../shared/tab.css">
+<link rel="stylesheet" href="style.css">
+<!-- Three.js, the 3D library, comes from the jsDelivr CDN at a fixed version -->
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"}}</script>
+</head>
+<body>
+<a class="skip" href="#prints">Skip to the prints</a>
+<header class="top">
+  <a class="logo" href="#top"><b aria-hidden="true">紙</b><span>KAMI</span></a>
+  <nav aria-label="Main"><a href="#prints">Prints</a><a href="#about">About</a><a href="#faq">Shipping</a></nav>
+</header>
+
+<main id="top">
+<section class="cut" id="cut" aria-label="The prints, one at a time">
+  <div class="stage" id="stage">
+    <img class="still" src="../../img/make-them-different.webp" alt="Make Them Different print" width="1400" height="1400">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <p class="sfx" id="sfx" aria-hidden="true"></p>
+
+    <div class="box hero" id="hero">
+      <h1>Your training arc starts here</h1>
+      <p class="lede">Samurai ink prints with the lines that get you moving. Scroll, and each print is cut down to make way for the next.</p>
+      <p class="row"><button class="btn" type="button" id="start">Start cutting</button><button class="btn ghost" type="button" id="h-open">View this print</button></p>
+    </div>
+
+    <div class="box cap" id="cap" hidden>
+      <h2 id="c-title"></h2>
+      <p class="q" id="c-quote"></p>
+      <p class="row"><span class="stamp" data-price>A$35</span><button class="btn" type="button" id="c-open">View this print</button></p>
+    </div>
+
+    <div class="box end" id="end" hidden>
+      <h2>That was all <span data-count>thirteen</span></h2>
+      <p class="lede">Pick yours from the page below. Every print is 30 × 30 cm and ships free across Australia.</p>
+      <p class="row"><a class="btn" href="#prints">See all prints</a></p>
+    </div>
+
+    <div class="pager" id="pager">
+      <button type="button" id="prev" aria-label="Previous print"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>
+      <span id="count">01 / 13</span>
+      <button type="button" id="next" aria-label="Next print"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M9 5l7 7-7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"/></svg></button>
+    </div>
+    <p class="hint" id="hint" aria-hidden="true">Scroll to cut</p>
+  </div>
+</section>
+
+<section class="page" id="prints">
+  <div class="head">
+    <h2>Pick your panel</h2>
+    <p><span data-count="cap">Thirteen</span> prints, 30 × 30 cm on 200 gsm matte paper, <span data-price>A$35</span> each. Free shipping across Australia, A$15 to the rest of the world.</p>
+  </div>
+  <ul class="grid" id="grid"></ul>
+</section>
+
+<section class="page about" id="about">
+  <figure><img src="../../img/about-detail.webp" alt="Close-up of the brushwork on the print Paid a Price" width="1200" height="632" loading="lazy" decoding="async"><figcaption>Paid a Price, up close</figcaption></figure>
+  <div class="note">
+    <h2>About KAMI</h2>
+    <p>KAMI is the Japanese word for paper. Each print pairs Japanese ink art with one line worth reading on the mornings you'd rather not.</p>
+    <p>Every print is made after you order, by a print partner close to you. Nothing sits in a warehouse.</p>
+  </div>
+</section>
+
+<section class="page faq" id="faq">
+  <h2>Shipping and returns</h2>
+  <div class="qs">
+    <details><summary>How long will my print take?</summary><p>Prints are usually made within 2 to 3 business days of your order. Most arrive within 5 to 8 business days in Australia and 5 to 12 business days elsewhere. You'll get a tracking link by email once it ships.</p></details>
+    <details><summary>Where do you ship?</summary><p>Australia, the US, the UK, Canada, New Zealand, most of Europe and much of Asia. Your print is made in or near your country, so it doesn't fly halfway around the world. Shipping is free in Australia and A$15 everywhere else.</p></details>
+    <details><summary>What size and paper are the prints?</summary><p>Every print is 30 × 30 cm (12 × 12 in) on 200 gsm matte paper with a soft, non-reflective finish. Prints come unframed and fit a standard 30 × 30 cm square frame.</p></details>
+    <details><summary>What if it arrives damaged?</summary><p>Email a photo within 14 days of delivery and we'll print and send a new one at no cost. Because every print is made to order, we can't take returns for a change of mind.</p></details>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <a class="logo" href="#top"><b aria-hidden="true">紙</b><span>KAMI</span></a>
+  <small>© 2026 KAMI. Japanese ink art prints, made to order.</small>
+</footer>
+
+<div class="detail" id="detail" hidden></div>
+<script type="module" src="main.js"></script>
+</body>
+</html>

@@ -93,6 +93,21 @@ asim asked for a calmer new look with real 3D, and left the design to Claude (De
 - **Motion:** one short opening per visit, and page transitions that carry the chosen print onto its page. `prefers-reduced-motion` turns off the opening, the automatic turns, the sway, the leaning, the zoom and the page transitions. If `motion.js` or `sheet.js` fails, everything still shows.
 - **Breakpoints:** 900 px (one column, the sheet goes under the words) and 600 px (phones). Check both.
 
+## Design options (waiting for asim's pick)
+
+asim wasn't happy with the Indigo look and asked for 3 or 4 completely different websites, heavy on 3D, to choose from (December 2026). Four whole-shop designs live in `public/designs/`, separate from the real pages, which they don't change.
+
+- `designs/index.html` shows the four side by side, with pictures in `designs/previews/`. The private Claude preview "KAMI design options" uses it as its front page.
+- The four designs:
+  - `gates/` Thousand Gates: a mountain path through vermilion shrine gates.
+  - `slash/` Slash: a manga fight where each print is slashed in two.
+  - `ink/` Ink: each print breaks into ink drops that swirl into the next one.
+  - `crate/` Print Bin: a pine crate of prints to flip through like records.
+- Each design has an `index.html`, a `style.css` that opens with a five-line summary of its idea, and a `main.js` with its Three.js scene. They share `shared/store.js` (the catalog, buy box and print panel, which work the same in all four) and `shared/tab.css` (the "All designs" tab back to the picker).
+- Three.js 0.187.0 loads from jsDelivr through an import map in each page, so the preview needs internet. A cloud session that can't reach jsDelivr can test by serving the npm package's `build/` files for that address with Playwright's `page.route`.
+- Add `?no3d` to a design's address to see its fallback without WebGL.
+- When asim picks one, rebuild the real pages (`build_html.py`, `styles.css` and the scripts) in that style and rewrite the design section above to match. Then delete `public/designs/` so it doesn't go live.
+
 ## Checks
 
 - **First time:** `cd tools && npm install && npx playwright install chromium`.
