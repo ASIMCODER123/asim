@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#1f3157">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Extra+Condensed:wght@600&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%23000'/%3E%3Ctext x='32' y='45' font-size='38' font-weight='900' text-anchor='middle' fill='%23ffd60a' font-family='sans-serif'%3E%E7%B4%99%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='6' fill='%23b8392a'/%3E%3Ctext x='32' y='45' font-size='38' text-anchor='middle' fill='%23f2eee4' font-family='sans-serif'%3E%E7%B4%99%3C/text%3E%3C/svg%3E">
 <script>
 (function (d) {
   var r = d.documentElement;
@@ -24,22 +24,22 @@
 <body>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="logo" href="index.html" aria-label="KAMI home"><b lang="ja" aria-hidden="true">紙</b>KAMI</a>
+  <a class="logo" href="index.html" aria-label="KAMI home"><b lang="ja" aria-hidden="true">紙</b><span>KAMI</span></a>
   <nav aria-label="Main"><a href="index.html#shop">Shop</a><a href="index.html#how">How it works</a><a href="index.html#about">About</a><a href="index.html#faq">Shipping and returns</a></nav>
-  <a class="btn" href="index.html#shop">Shop the prints</a>
+  <a class="btn ghost" href="index.html#shop">Shop the prints</a>
 </header>
 <main class="product" id="main">
   <div class="pwrap" id="product">
+    <a class="back" href="index.html#shop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>All prints</a>
     <div class="art-col">
-      <div class="art" id="stage"><img id="p-img" alt="" width="1400" height="1400"></div>
-      <div class="burst" aria-hidden="true"><span><b data-price>A$35</b><small>30 × 30 cm</small></span></div>
+      <div class="art" id="stage"><div class="leaf"><img id="p-img" alt="" width="1400" height="1400"></div></div>
       <p class="hint" aria-hidden="true">Point at the print to see the ink up close</p>
     </div>
     <script>(function(){var s=location.hash.slice(1).replace(/[^a-z-]/g,"");if(s)document.getElementById("p-img").src="img/"+s+"-sm.webp";})();</script>
     <div class="buy-col enter" id="buy-col">
-      <a class="back" href="index.html#shop">All prints</a>
-      <div class="narr title-box"><p class="pno" id="p-no"></p><h1 id="p-title"></h1></div>
-      <div class="bubble big"><p id="p-quote"></p><span class="tail" aria-hidden="true"></span></div>
+      <p class="pno num" id="p-no"></p>
+      <h1 id="p-title"></h1>
+      <p class="quote" id="p-quote"></p>
       <div class="field"><span class="field-label">Size</span><p class="one-size" id="p-size"></p></div>
       <div class="field"><span class="field-label" id="ship-label">Ship to</span><div class="options" id="p-ship" role="radiogroup" aria-labelledby="ship-label"></div></div>
       <button class="btn big buy" id="p-buy" type="button"><span class="spin" aria-hidden="true"></span><span class="idle">Buy for&nbsp;<span class="num" id="p-price"></span></span><span class="busy">Opening checkout</span></button>
@@ -52,15 +52,15 @@
       </ul>
     </div>
   </div>
-  <section class="more">
-    <div class="title"><h2>More prints</h2><a class="link" href="index.html#shop">See all prints</a></div>
+  <section class="sec more">
+    <div class="head"><h2>More prints</h2><a class="link" href="index.html#shop">See all prints</a></div>
     <ul class="grid four" id="more"></ul>
   </section>
 </main>
 <footer class="foot">
-  <div class="end"><b lang="ja">つづく</b><span>To be continued on your wall</span></div>
+  <a class="logo" href="index.html" aria-label="KAMI home"><b lang="ja" aria-hidden="true">紙</b><span>KAMI</span></a>
   <nav aria-label="Footer"><a href="index.html#shop">Shop</a><a href="index.html#how">How it works</a><a href="index.html#about">About</a><a href="index.html#faq">Shipping and returns</a></nav>
-  <small>© <span id="yr">2026</span> KAMI. Prints made to order.</small>
+  <small>© <span id="yr">2026</span> KAMI. Japanese ink art prints, made to order.</small>
 </footer>
 <script src="motion.js" defer></script>
 <script src="app.js" defer></script>

@@ -13,15 +13,15 @@
   const posters = data.posters.filter((p) => !p.hidden);
   const esc = (t) => String(t).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
-  // A panel of the grid. Wide panels show the picture with its quote in a speech bubble.
-  const pic = (p, wide) => `<div class="pic"><img src="img/${esc(p.slug)}-sm.webp" srcset="img/${esc(p.slug)}-sm.webp 700w, img/${esc(p.slug)}.webp 1400w" sizes="(max-width: 600px) 90vw, (max-width: 900px) 45vw, 24vw" alt="${esc(p.title)} print${wide ? "" : ": " + esc(p.quote)}" loading="lazy" decoding="async" width="700" height="700"></div>`;
-  const panel = (p, i, wide) => `
-    <li class="pn${wide ? " wide" : ""}" style="--i:${i}"><a href="poster.html#${esc(p.slug)}">
-      ${wide ? `<div class="split">${pic(p, true)}<div class="say"><p class="bubble">${esc(p.quote)}</p></div></div>` : pic(p, false)}
+  // A card of the grid: the print, then its title and price. Wide cards also set the print's words beside it.
+  const pic = (p, wide) => `<div class="pic"><img src="img/${esc(p.slug)}-sm.webp" srcset="img/${esc(p.slug)}-sm.webp 700w, img/${esc(p.slug)}.webp 1400w" sizes="(max-width: 900px) 45vw, 22vw" alt="${esc(p.title)} print${wide ? "" : ": " + esc(p.quote)}" loading="lazy" decoding="async" width="700" height="700"></div>`;
+  const panel = (p, wide) => `
+    <li class="card${wide ? " wide" : ""}"><a href="poster.html#${esc(p.slug)}">
+      ${pic(p, wide)}${wide ? `<p class="q">${esc(p.quote)}</p>` : ""}
       <div class="cap"><h3>${esc(p.title)}</h3><span class="price">A$${size.price}</span></div>
     </a></li>`;
 
-  // Which panels are wide: just enough of them, spread through the list, that the panels fill
+  // Which cards are wide: just enough of them, spread through the list, that the cards fill
   // whole rows of four on a computer (and so whole rows of two on a phone).
   const wideSet = (n) => {
     const w = (4 - (n % 4)) % 4 || 4;
@@ -39,7 +39,7 @@
   const grid = document.getElementById("grid");
   if (grid) {
     const wide = wideSet(posters.length);
-    grid.innerHTML = posters.map((p, i) => panel(p, i, wide.has(i))).join("");
+    grid.innerHTML = posters.map((p, i) => panel(p, wide.has(i))).join("");
   }
 
   // ---------- Poster page ----------
@@ -164,7 +164,7 @@
     msg.classList.remove("show");
     // The next few posters along, so each page suggests something new.
     const i = posters.indexOf(p);
-    more.innerHTML = posters.slice(i + 1).concat(posters.slice(0, i)).slice(0, 4).map((x, k) => panel(x, k, false)).join("");
+    more.innerHTML = posters.slice(i + 1).concat(posters.slice(0, i)).slice(0, 4).map((x) => panel(x, false)).join("");
   };
 
   const replay = () => {

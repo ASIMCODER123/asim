@@ -26,8 +26,9 @@ The whole site, as plain static files with no framework. Only the HTML has a bui
 - **Edit these directly:**
   - `styles.css`: all styling.
   - `app.js`: shop grid, poster page, shipping choice, checkout call.
-  - `motion.js`: ink-in on scroll, zoom, page transitions.
-- **Catalog:** `products.json` is the only place prices live. The pages show it and `api/checkout.js` charges from it.
+  - `motion.js`: shop prints leaning toward the pointer, the poster-page zoom, page transitions.
+  - `sheet.js`: the turning 3D sheet at the top of the home page.
+- **Catalog:** `products.json` is the only place prices live. The pages show it and `api/checkout.js` charges from it. Its `"hero"` list sets which prints the home page sheet turns through.
 - **Image files for each poster `<slug>`:**
   - `img/<slug>.webp` (1400 px) and `img/<slug>-sm.webp` (700 px).
   - `img/<slug>-sm.jpg` (600 px), the picture on Stripe's checkout page.
@@ -60,43 +61,42 @@ These are set in Vercel only:
 - Each poster in `products.json` has a `slug`, a `no` ("01", "02" and so on), a `title` and a `quote`. `"hidden": true` keeps a poster off the site.
 - To add a poster: `python3 tools/add_poster.py <picture> --title "…" --quote "…"`.
 - To swap in a better picture: `python3 tools/add_poster.py <picture> --slug <slug> --replace`.
+- The `"hero"` list holds only sharp prints. When one of the low-res posters below gets its original file, it can join the list.
 - `add_poster.py` needs `pip3 install pillow`. Afterwards, `node tools/share_images.js http://localhost:8000` redraws the share pictures.
 
 ### Before launch
 
 - **Low-res posters:** these came from phone screenshots about 1170 px wide, with an "iwm10kami" watermark: `never-regret-trying`, `gods-plan`, `one-disciplined-day`, `taking-time`, `over-and-over` and `who-you-have-been`. They're fine on screen but soft at 30 cm. Replace them with asim's original files using `--replace`. Aim for 3543 px (300 dpi).
 - **Hidden poster:** `another-day` stays hidden until there's a high-resolution file.
-- **Hero picture:** the home page opens with `make-them-different` because the `never-regret-trying` screenshot shows its watermark. Once asim's original is in, switch the `.p1` link, its image and `og:image` in `build_html.py` back.
-- **White strip:** `make-them-different` has a white strip about 5 mm deep along the bottom of its print file. The hero hides it with a 2% zoom on `.p1 img`. Ask asim whether the print should be trimmed.
+- **Hero picture:** the home page opens with `make-them-different` because the `never-regret-trying` screenshot shows its watermark. Once asim's original is in, set `HERO` in `build_html.py` back (it also sets `og:image`), update the hero's alt text, label and "No." next to it, and put `never-regret-trying` first in the `"hero"` list.
+- **White strip:** `make-them-different` has a white strip about 5 mm deep along the bottom of its print file. On the home page sheet it reads as a slightly deeper paper edge at the bottom. Ask asim whether the print should be trimmed.
 - **About close-up:** `img/about-detail.webp` is a crop of the full-size `paid-a-price` print file.
 - **About text:** the About section (in `build_html.py`) is a stand-in until asim writes two or three sentences about themselves and the art.
 
-## Design: the "Manga" look
+## Design: the "Indigo" look
 
-asim chose this look. Keep every change in this style.
+asim asked for a calmer new look with real 3D, and left the design to Claude (December 2026). Keep every change in this style unless asim asks for something else. The idea: the prints hang on an indigo-dyed (aizome) wall under one lamp, like a small gallery in a dojo. The top of `styles.css` sums it up in six lines, followed by the colour, shadow and type settings.
 
-- **Colours:** a comic page with white paper, black ink and one yellow, `#ffd60a`. No other colours, no gradients, and no soft or blurred shadows. Shadows are hard black offsets only.
-- **Yellow means price or buying:** the price burst, the hero and Buy buttons, the chosen shipping option, plus the logo tile and focus ring. The header button, hovers, bullets and FAQ circles stay black and white.
-- **Weights:** body text and paragraphs 500, labels and links 700, headings and buttons 900.
-- **Panels:** black borders 3 px, gutters 14 px. The home page opens with a slanted three-panel page.
-- **Type:** Dela Gothic One for headlines and sound effects (ドン, シーン, つづく). Zen Kaku Gothic New 500/700/900 for everything else. Sentence case.
-- **Comic devices**, each with one job:
-  - Speech bubbles hold quotes.
-  - Narration boxes hold titles.
-  - The yellow star burst holds the price.
-  - Dot screentone and speed lines add depth and react on hover.
-- **Motion:**
-  - An opening that inks in once per visit.
-  - Panels ink in as they scroll into view.
-  - 2.2× zoom under the pointer on the poster page.
-  - Transitions between pages.
-  - Respect `prefers-reduced-motion`. If `motion.js` fails, everything still shows.
-- **Breakpoints:** 900 px (panels stack) and 600 px (phones). Check both.
+- **Colours:**
+  - Indigo wall `#1f3157`, with `#192a4b` and `#283c6a` for slightly darker and lighter surfaces.
+  - Text in kinari (unbleached cotton) `#f2eee4`, then `#b3bdd2` and `#8d9abb` for quieter text. Prints sit on paper white `#fbfaf6`. Lines are kinari at 14% or 32%.
+  - One vermilion, `#b8392a`, used only as a seal: the logo mark and favicon, the price seal on the home page sheet, the share pictures and the 済 stamp on the thanks page.
+  - No gradients and no glows.
+- **Light and shadow:** one lamp up on the left, so every shadow falls down and to the right, in deep indigo, never black. `--lamp` is the shadow of a print at rest, `--lamp-lift` of a lifted one.
+- **Type:** Sofia Sans Extra Condensed 600 for headings, titles and big numbers. Zen Kaku Gothic New 400 for text, 500 for labels, links and buttons. Sentence case, no all-capitals labels, no italics.
+- **Shapes:** buttons, shipping choices and messages have 6 px corners, seals 3 to 4 px, the arrow buttons are circles, and prints have square corners. The main button is kinari with indigo text; the second kind is an outline.
+- **3D:**
+  - Home page: `sheet.js` draws one print as a real sheet of paper with WebGL. It hangs a little off the wall, casts its shadow on it, sways very slightly and leans toward the pointer. Every 7 seconds it turns over to the next print in the `"hero"` list. The arrows under it turn it by hand, a swipe turns it on phones, and a click opens that print.
+  - If WebGL can't run, the same picture shows at the same angle (`.fallback` in `styles.css`) and the arrows still work.
+  - Shop: each print leans toward the pointer, up to 7°, and lifts a little (`motion.js`).
+  - Poster page: the print leans on the wall at rest, then turns to face you and zooms 2.2× under the pointer.
+- **Motion:** one short opening per visit, and page transitions that carry the chosen print onto its page. `prefers-reduced-motion` turns off the opening, the automatic turns, the sway, the leaning, the zoom and the page transitions. If `motion.js` or `sheet.js` fails, everything still shows.
+- **Breakpoints:** 900 px (one column, the sheet goes under the words) and 600 px (phones). Check both.
 
 ## Checks
 
 - **First time:** `cd tools && npm install && npx playwright install chromium`.
-- **Automatic checks:** with the preview running, `node tools/manga_test.js http://localhost:8000` runs 48 checks. They cover the opening, grid, poster page, shipping choice, phones, reduced motion and script errors. Run them after any design change.
+- **Automatic checks:** with the preview running, `node tools/site_test.js http://localhost:8000` runs 61 checks. They cover the opening, the 3D sheet and its turns, the shop grid and leaning prints, the poster page, shipping choice, phones, reduced motion, no WebGL, a missing script and script errors. Run them after any design change.
 - **Screenshots:** `node tools/screenshots.js http://localhost:8000 shots home=index.html poster=poster.html#feel-it` saves desktop and phone screenshots to `shots/`.
 
 ## Going live (only when asim says so)

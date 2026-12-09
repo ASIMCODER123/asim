@@ -80,6 +80,15 @@
       ]
     }
   ],
+  "hero": [
+    "make-them-different",
+    "paid-a-price",
+    "afraid-to-live",
+    "feel-it",
+    "consistent",
+    "the-life-you-want",
+    "do-something"
+  ],
   "posters": [
     {
       "slug": "never-regret-trying",
