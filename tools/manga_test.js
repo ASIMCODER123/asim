@@ -57,7 +57,8 @@ const YELLOW = "rgb(255, 214, 10)";
     await pn.hover();
     await page.waitForTimeout(350);
     const hov = await pn.evaluate((el) => [getComputedStyle(el.querySelector(".cap")).backgroundColor, getComputedStyle(el.querySelector(".pic"), "::before").opacity, getComputedStyle(el).transform]);
-    ok(hov[0] === YELLOW, "caption turns yellow under the pointer", hov[0]);
+    // Yellow is kept for price and buying, so the caption stays paper under the pointer.
+    ok(hov[0] !== YELLOW, "caption stays paper under the pointer", hov[0]);
     ok(hov[1] === "1", "speed lines burst around the picture", hov[1]);
     ok(/matrix\(1, 0, 0, 1, -3, -3\)/.test(hov[2]), "the panel lifts off the page", hov[2]);
     await page.locator(".strip").scrollIntoViewIfNeeded();

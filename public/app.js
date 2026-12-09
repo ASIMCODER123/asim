@@ -32,6 +32,10 @@
 
   document.querySelectorAll("[data-price]").forEach((el) => (el.textContent = `A$${size.price}`));
 
+  // "Thirteen prints": the number follows the catalog, so it stays right when a poster is added or hidden.
+  const words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
+  document.querySelectorAll("[data-count]").forEach((el) => (el.textContent = words[posters.length] || String(posters.length)));
+
   const grid = document.getElementById("grid");
   if (grid) {
     const wide = wideSet(posters.length);

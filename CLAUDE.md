@@ -34,6 +34,7 @@ The whole site, as plain static files with no framework. Only the HTML has a bui
   - `img/<slug>-og.jpg` (1200 × 630), the share picture.
   - `print/327963e66b2dab89/<slug>.jpg`, the full-size file Gelato prints from.
 - **Print folder name:** the random name keeps print files hard to guess, and `robots.txt` and `vercel.json` keep them out of search. Keep that name; `api/stripe-webhook.js` uses it.
+- **Print files and GitHub:** `.gitignore` keeps `public/print/` out of git while the GitHub repository is public. Deploy from a folder that has them.
 - **Links and paths:** poster pages are `poster.html#<slug>` (a hash, not a query string), and every path is relative. That way the site also works as a private preview inside Claude.
 
 ### `api/`
@@ -65,6 +66,9 @@ These are set in Vercel only:
 
 - **Low-res posters:** these came from phone screenshots about 1170 px wide, with an "iwm10kami" watermark: `never-regret-trying`, `gods-plan`, `one-disciplined-day`, `taking-time`, `over-and-over` and `who-you-have-been`. They're fine on screen but soft at 30 cm. Replace them with asim's original files using `--replace`. Aim for 3543 px (300 dpi).
 - **Hidden poster:** `another-day` stays hidden until there's a high-resolution file.
+- **Hero picture:** the home page opens with `make-them-different` because the `never-regret-trying` screenshot shows its watermark. Once asim's original is in, switch the `.p1` link, its image and `og:image` in `build_html.py` back.
+- **White strip:** `make-them-different` has a white strip about 5 mm deep along the bottom of its print file. The hero hides it with a 2% zoom on `.p1 img`. Ask asim whether the print should be trimmed.
+- **About close-up:** `img/about-detail.webp` is a crop of the full-size `paid-a-price` print file.
 - **About text:** the About section (in `build_html.py`) is a stand-in until asim writes two or three sentences about themselves and the art.
 
 ## Design: the "Manga" look
@@ -72,6 +76,8 @@ These are set in Vercel only:
 asim chose this look. Keep every change in this style.
 
 - **Colours:** a comic page with white paper, black ink and one yellow, `#ffd60a`. No other colours, no gradients, and no soft or blurred shadows. Shadows are hard black offsets only.
+- **Yellow means price or buying:** the price burst, the hero and Buy buttons, the chosen shipping option, plus the logo tile and focus ring. The header button, hovers, bullets and FAQ circles stay black and white.
+- **Weights:** body text and paragraphs 500, labels and links 700, headings and buttons 900.
 - **Panels:** black borders 3 px, gutters 14 px. The home page opens with a slanted three-panel page.
 - **Type:** Dela Gothic One for headlines and sound effects (ドン, シーン, つづく). Zen Kaku Gothic New 500/700/900 for everything else. Sentence case.
 - **Comic devices**, each with one job:
