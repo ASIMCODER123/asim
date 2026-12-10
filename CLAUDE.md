@@ -9,6 +9,16 @@ An online store for asim's own manga and ink-style motivational quote prints. as
 - **Artwork:** only asim's own artwork goes on the site. The current prints don't meet this yet: see "Artwork rights" under Before launch. Ask before using any paid image-generation tool.
 - **Prices:** one print size, 30 × 30 cm at A$35. Shipping is free in Australia and A$15 to the rest of the world, charged once per order however many prints are in it (Claude's default when the basket was added). Change these only when asim asks.
 
+## Where things stand (10 December 2026)
+
+Update this section when any of it changes.
+
+- **Latest work:** the new site in `public/new/` (see "New site" below). asim prefers it to the Indigo look but hasn't yet said to make it the real site, so the real pages still use the Indigo look.
+- **Waiting on asim:**
+  - Art they're allowed to sell (see "Artwork rights" under Before launch). Claude suggested public-domain Japanese woodblock prints with asim's quotes as the quickest way to launch, and offered to put 10 to 15 of them in the preview. That needs asim's OK first, because the Artwork rule says only asim's own art.
+  - Whether one shipping fee per order is right, and a contact email for the store.
+- **Copies:** GitHub (`ASIMCODER123/asim`, branch `claude/exciting-ride-jhpbjg`) has everything except `public/print/`. asim's `kami-store.zip` has everything, print files included, but no git history, so older versions (like the four design options in c5b37db) are only on GitHub.
+
 ## Preview
 
 - `python3 tools/serve.py` serves `public/` at http://localhost:8000 with caching off, so edits show on reload.

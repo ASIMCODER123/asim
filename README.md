@@ -9,6 +9,8 @@ This folder is your whole store. It has the pages, your poster pictures and the 
 3. Under the message box, choose **Local**. Then click the folder button next to it and pick the `kami-store` folder.
 4. Type **Show me the site** and press Enter. Claude starts a preview and opens the store in its browser panel.
 
+To see the newest design, the black-and-white ink site, type **Show me the new site**.
+
 The preview needs Python, which most Macs already have. If Claude says it's missing, ask Claude to help you install it.
 
 ## Ask for changes in your own words
