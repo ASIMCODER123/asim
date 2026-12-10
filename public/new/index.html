@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en" data-tone="paper">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>KAMI ink prints</title>
+<meta name="claude:search" content="KAMI, an online shop for samurai ink art prints with motivational quotes, 30 by 30 cm. A black and white site like a sheet of paper and a pool of wet sumi ink: the art smears under the pointer, ink floods the screen between pages, and the shop is a wall of prints you drag around. It has a home page, a shop, a page for each print with a buy box, an about page and shipping and returns; also called a poster store or manga print shop.">
+<meta name="description" content="Samurai ink art prints with the lines that get you moving. 30 × 30 cm, made to order, free shipping in Australia.">
+<!-- Where the shared shop files (img/, products.json, api/) live, relative to this page -->
+<meta name="kami-base" content="../">
+<meta name="theme-color" content="#000000">
+<meta property="og:title" content="KAMI | Prints for your training arc">
+<meta property="og:description" content="Samurai ink art prints, 30 × 30 cm, made to order. Free shipping in Australia.">
+<meta property="og:image" content="../img/make-them-different-og.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Archivo:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Yuji+Boku&text=%E7%B4%99%E6%B8%88&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='5' fill='%23d7261e'/%3E%3Ctext x='32' y='46' font-size='40' text-anchor='middle' fill='%23ffffff' font-family='serif'%3E%E7%B4%99%3C/text%3E%3C/svg%3E">
+<style>
+/* VOICE occasion: a loud, cinematic print shop for young manga fans
+   IDEA a sheet of paper and a pool of wet sumi ink: the art smudges under your hand and ink floods the page when you move on
+   PICTURE the samurai from No. 10, crouched in his field, huge, the ink still wet
+   COLOUR paper #efeeea, sumi black #000, hanko red #d7261e on the seals only
+   TYPE Anton, the heavy condensed lettering of the prints, with Archivo for reading
+   LAYOUT laptop: headline in the empty sky, the field across the lower right; phone: headline, button, art below */
+html{background:#efeeea;color:#000}
+html[data-tone=ink]{background:#000;color:#fff}
+#cover{position:fixed;inset:0;z-index:90;background:#000;pointer-events:none;opacity:0;visibility:hidden}
+.inked #cover{opacity:1;visibility:visible;pointer-events:auto}
+</style>
+<link rel="stylesheet" href="style.css">
+<script>
+// Before first paint: mark JS on, note reduced motion, start the screen in ink (the app drains it away),
+// and play the opening once per visit on the home page. If the app never starts, show the page anyway.
+(function (d) {
+  var r = d.documentElement, h = location.hash.slice(1), first = true;
+  r.classList.add("js");
+  var rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (rm) r.classList.add("rm");
+  try { first = !sessionStorage.getItem("kami-edit"); sessionStorage.setItem("kami-edit", "1"); } catch (e) {}
+  if (!rm) r.classList.add("inked");
+  if (!rm && first && (!h || h === "home")) r.classList.add("edit");
+  setTimeout(function () { if (!window.__kami) r.classList.remove("inked", "edit"); }, 4000);
+  setTimeout(function () {
+    var v = d.getElementById("view");
+    if (!window.__kami && v && !v.firstChild) v.innerHTML = '<section class="note"><h1 class="d">The shop is taking a while</h1><p>Reload the page to try again.</p><a class="btn" href="">Reload</a></section>';
+  }, 10000);
+})(document);
+</script>
+</head>
+<body>
+<a class="skip" href="#view" data-skip>Skip to content</a>
+
+<!-- The WebGL ink layer sits behind the page: it draws the prints, the wet ink and the shop wall -->
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<a class="seal-mark" href="#home" aria-label="KAMI home"><span lang="ja" aria-hidden="true">紙</span></a>
+<header class="top">
+  <a class="word" href="#home" tabindex="-1" aria-hidden="true">KAMI</a>
+  <nav class="nav" aria-label="Main">
+    <a href="#shop">Shop</a>
+    <a href="#about">About</a>
+    <a href="#shipping">Shipping</a>
+  </nav>
+  <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+</header>
+
+<main id="view" tabindex="-1"></main>
+
+<footer class="foot" data-wet>
+  <p class="foot-word" aria-hidden="true">KAMI</p>
+  <div class="foot-row">
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="#shop">Shop</a>
+      <a href="#about">About</a>
+      <a href="#shipping">Shipping and returns</a>
+    </nav>
+    <p class="foot-note">© <span data-year>2026</span> KAMI. Japanese ink art prints, made to order.</p>
+  </div>
+</footer>
+
+<div class="menu" id="menu" hidden>
+  <nav aria-label="Menu">
+    <a href="#home">Home</a>
+    <a href="#shop">Shop</a>
+    <a href="#about">About</a>
+    <a href="#shipping">Shipping</a>
+  </nav>
+  <button class="menu-close" type="button">Close</button>
+</div>
+
+<!-- Page changes: ink floods the screen (canvas when WebGL runs, #cover otherwise) and the next page's name shows on it -->
+<canvas id="flood" aria-hidden="true"></canvas>
+<div id="cover" aria-hidden="true"></div>
+<p id="card" aria-hidden="true"><span></span></p>
+
+<!-- The opening: five fast cuts from the prints with a line from No. 07, Feel It -->
+<div id="edit" aria-hidden="true">
+  <figure data-shot="0"><img src="media/shot-eyes.webp" alt="" width="1600" height="998"><b>Different</b></figure>
+  <figure data-shot="1"><img src="media/shot-band.webp" alt="" width="1600" height="1005"><b>is something</b></figure>
+  <figure data-shot="2"><img src="media/shot-back.webp" alt="" width="1600" height="996"><b>you do</b></figure>
+  <figure data-shot="3"><img src="media/shot-hair.webp" alt="" width="1600" height="989"><b>before you</b></figure>
+  <figure data-shot="4"><img src="media/shot-crouch.webp" alt="" width="1600" height="996"><b>feel it</b></figure>
+  <div class="edit-seal"><span lang="ja">紙</span><b>KAMI</b></div>
+  <button class="edit-skip" type="button" tabindex="-1">Skip</button>
+</div>
+
+<noscript><p class="nojs">This shop needs JavaScript to show the prints. Turn it on in your browser, then reload the page.</p></noscript>
+<script type="module" src="app.js"></script>
+</body>
+</html>

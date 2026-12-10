@@ -75,7 +75,7 @@ These are set in Vercel only:
 
 ## Design: the "Indigo" look
 
-asim asked for a calmer new look with real 3D, and left the design to Claude (December 2026). Keep every change in this style unless asim asks for something else. The idea: the prints hang on an indigo-dyed (aizome) wall under one lamp, like a small gallery in a dojo. The top of `styles.css` sums it up in six lines, followed by the colour, shadow and type settings.
+asim asked for a calmer new look with real 3D, and left the design to Claude (December 2026). The real pages still use this look, but asim found it too quiet: the new site in `public/new/` (next section) is meant to replace it once asim says yes. Until then, keep changes to the real pages in this style. The idea: the prints hang on an indigo-dyed (aizome) wall under one lamp, like a small gallery in a dojo. The top of `styles.css` sums it up in six lines, followed by the colour, shadow and type settings.
 
 - **Colours:**
   - Indigo wall `#1f3157`, with `#192a4b` and `#283c6a` for slightly darker and lighter surfaces.
@@ -93,20 +93,40 @@ asim asked for a calmer new look with real 3D, and left the design to Claude (De
 - **Motion:** one short opening per visit, and page transitions that carry the chosen print onto its page. `prefers-reduced-motion` turns off the opening, the automatic turns, the sway, the leaning, the zoom and the page transitions. If `motion.js` or `sheet.js` fails, everything still shows.
 - **Breakpoints:** 900 px (one column, the sheet goes under the words) and 600 px (phones). Check both.
 
-## Design options (waiting for asim's pick)
+## New site: paper and wet ink (waiting for asim's OK)
 
-asim wasn't happy with the Indigo look and asked for 3 or 4 completely different websites, heavy on 3D, to choose from (December 2026). Four whole-shop designs live in `public/designs/`, separate from the real pages, which they don't change.
+asim turned down the Indigo look and four 3D design options as "not eye catching" and asked for one impressive, multi-page site (December 2026). Claude built it in `public/new/`. It doesn't change the real pages. The four rejected options were removed; they're in commit c5b37db if anyone wants them back.
 
-- `designs/index.html` shows the four side by side, with pictures in `designs/previews/`. The private Claude preview "KAMI design options" uses it as its front page.
-- The four designs:
-  - `gates/` Thousand Gates: a mountain path through vermilion shrine gates.
-  - `slash/` Slash: a manga fight where each print is slashed in two.
-  - `ink/` Ink: each print breaks into ink drops that swirl into the next one.
-  - `crate/` Print Bin: a pine crate of prints to flip through like records.
-- Each design has an `index.html`, a `style.css` that opens with a five-line summary of its idea, and a `main.js` with its Three.js scene. They share `shared/store.js` (the catalog, buy box and print panel, which work the same in all four) and `shared/tab.css` (the "All designs" tab back to the picker).
-- Three.js 0.187.0 loads from jsDelivr through an import map in each page, so the preview needs internet. A cloud session that can't reach jsDelivr can test by serving the npm package's `build/` files for that address with Playwright's `page.route`.
-- Add `?no3d` to a design's address to see its fallback without WebGL.
-- When asim picks one, rebuild the real pages (`build_html.py`, `styles.css` and the scripts) in that style and rewrite the design section above to match. Then delete `public/designs/` so it doesn't go live.
+- **Idea:** a sheet of paper and a pool of wet sumi ink. The art smears under the pointer, ink floods the screen between pages, and the shop is a wall of prints you drag around. The top of `new/index.html`'s `<style>` sums it up in six lines.
+- **Colours:** paper `#efeeea`, white sheet `#fff`, ink `#000`, with `#4a4a46` and `#a9a9a3` for quieter text. One red, `#d7261e`, used only as a seal: the 紙 mark, the price stamp and the 済 on the thanks page.
+- **Type:** Anton for big headings (in capitals, like the lettering on the prints), Archivo 400 and 500 for text, and Yuji Boku for the two seal characters only.
+- **Pages:** one document with hash routes: home (`#home` or none), `#shop`, `#<slug>` for each print, `#about`, `#shipping`, `#thanks`, and a not-found page for anything else (hidden posters included).
+- **Files:**
+  - `index.html`: the frame (header, footer, menu, the opening, the ink layers).
+  - `style.css`: all styling.
+  - `app.js`: catalog, pages, router, page changes, buy box, menu.
+  - `ink.js`: everything WebGL (wet ink, prints drawn as 3D sheets, the shop wall, the flights between pages, the ink flood).
+  - `media/`: crops of the full-size print files for the home page, the About page and the opening. `hero-field` is No. 10 with its lettering painted out and the white strip cut off.
+- **`kami-base`:** a meta tag in `index.html` saying where `img/`, `products.json` and `api/` are: `../` in `public/new/`, `./` when the site sits at the top.
+- **What moves:**
+  - A short opening on the first visit of each session: five cuts with the line from No. 07, then the 紙 KAMI seal. Any click, key, scroll or touch skips it.
+  - Page changes: ink floods out from the click, the next page's name shows, then the ink drains with drips. Clicking a print flies its picture in 3D onto the print's page.
+  - Home: the art smears under the pointer, and the row of prints slides sideways as you scroll (on wide screens with a mouse; arrows and swiping otherwise).
+  - Shop: a wall of all the prints you drag around, bending into a sphere while you drag. "List" switches to a plain list that previews each print beside the pointer. The choice is remembered.
+  - Print page: the print hangs as a 3D sheet that leans toward the pointer, with a close-up loupe.
+- **Fallbacks:**
+  - Without WebGL (test with `?nogl` in the address), a plain black cover does the page changes, the shop is a grid, and the flights still run.
+  - Reduced motion turns off the opening, the ink and the page-change effects.
+  - If the scripts fail, the screen clears after 4 seconds, and after 10 seconds a "Reload" note shows.
+- **Saved in the browser:** the shipping choice (`kami-ship`), wall or list (`kami-view`) and whether the opening played (`kami-edit`, this session only).
+- **Breakpoints:** 900 px, 720 px and 600 px (phones). Check all three.
+- **Preview:** `python3 tools/serve.py`, then http://localhost:8000/new/. The private Claude preview "KAMI ink prints" is a copy of `public/new/` with `products.json` and the `img/` pictures next to it, and `kami-base` set to `./`.
+- **Checks:** `tools/site_test.js` only covers the real pages. The new site was checked by hand in a browser: desktop, tablet, phone, touch, keyboard, reduced motion and no WebGL.
+- **When asim says yes:**
+  1. Make it the real site: move `public/new/` to the top of `public/` with `kami-base` set to `./`, and retire `build_html.py`, `styles.css`, `motion.js` and `sheet.js`.
+  2. Stripe sends buyers back to `thanks.html` and `poster.html#<slug>` (set in `api/checkout.js`). Keep those two as tiny pages that forward to `/#thanks` and `/#<slug>`, and make `404.html` forward to the not-found page.
+  3. Redraw the share pictures (`img/<slug>-og.jpg`, made by `tools/share_images.js`) in the new look.
+  4. Rewrite `tools/site_test.js` for the new pages, and rewrite this file's design sections to match.
 
 ## Checks
 
