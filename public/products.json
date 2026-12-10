@@ -170,10 +170,105 @@
     },
     {
       "slug": "another-day",
-      "no": "",
+      "no": "14",
       "title": "Another Day",
-      "quote": "You were not given another day just to spend it regretting yesterday.",
-      "hidden": true
+      "quote": "You were not given another day just to spend it regretting yesterday."
+    },
+    {
+      "slug": "stop-settling",
+      "no": "15",
+      "title": "Stop Settling",
+      "quote": "Love yourself enough to stop settling for a life that makes you sad."
+    },
+    {
+      "slug": "patience",
+      "no": "16",
+      "title": "Patience",
+      "quote": "Patience is what separates the desperate from the disciplined."
+    },
+    {
+      "slug": "change-the-routine",
+      "no": "17",
+      "title": "Change the Routine",
+      "quote": "If you are tired, change the routine, not the dream."
+    },
+    {
+      "slug": "it-becomes-a-choice",
+      "no": "18",
+      "title": "It Becomes a Choice",
+      "quote": "A mistake repeated again and again doesn't stay a mistake. It becomes a choice."
+    },
+    {
+      "slug": "how-you-could",
+      "no": "19",
+      "title": "How You Could",
+      "quote": "Keep explaining why you can't and you will never see how you could."
+    },
+    {
+      "slug": "too-busy-judging",
+      "no": "20",
+      "title": "Too Busy Judging",
+      "quote": "The people you are afraid to be judged by are too busy judging themselves."
+    },
+    {
+      "slug": "head-held-high",
+      "no": "21",
+      "title": "Head Held High",
+      "quote": "When you fail, keep your head held high so you can see the way back to the top."
+    },
+    {
+      "slug": "problems-look-big",
+      "no": "22",
+      "title": "Problems Look Big",
+      "quote": "Stop making your problems look big just to justify why you gave up."
+    },
+    {
+      "slug": "they-always-do",
+      "no": "23",
+      "title": "They Always Do",
+      "quote": "Sometimes the only proof that things will change is that they always do."
+    },
+    {
+      "slug": "boring-before-beautiful",
+      "no": "24",
+      "title": "Boring Before Beautiful",
+      "quote": "A better life usually starts looking boring before it starts looking beautiful."
+    },
+    {
+      "slug": "like-a-beginner",
+      "no": "25",
+      "title": "Like a Beginner",
+      "quote": "You are letting the fear of looking like a beginner stop you from becoming an expert."
+    },
+    {
+      "slug": "its-a-thought",
+      "no": "26",
+      "title": "It's a Thought",
+      "quote": "If your goal only exists in your head, it's not a goal. It's a thought."
+    },
+    {
+      "slug": "tired-either-way",
+      "no": "27",
+      "title": "Tired Either Way",
+      "quote": "You will be tired either way. Be tired from trying. Maybe it works out for you."
+    },
+    {
+      "slug": "your-worth",
+      "no": "28",
+      "title": "Your Worth",
+      "quote": "One of the kindest things you can do for yourself is stop making your worth depend on things you cannot control."
+    },
+    {
+      "slug": "nothing-to-gain",
+      "no": "29",
+      "title": "Nothing to Gain",
+      "quote": "The way you treat people when you have nothing to gain says more than the things you say about yourself."
+    },
+    {
+      "slug": "worth-fighting-for",
+      "no": "30",
+      "title": "Worth Fighting For",
+      "quote": "Even if all you have left is yourself, that's still someone worth fighting for."
     }
   ]
 }

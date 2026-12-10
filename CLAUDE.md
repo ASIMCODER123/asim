@@ -6,7 +6,7 @@ An online store for asim's own manga and ink-style motivational quote prints. as
 
 - **The store isn't live yet.** The Vercel project `kami-posters` (team `kami-5687`) is paused on purpose. Don't deploy, unpause, link or publish anything until asim clearly says to go live.
 - **Stripe and Gelato keys go only in Vercel environment variables.** Never write them into code, files or chat. If asim pastes one, tell them to replace that key in Stripe or Gelato.
-- **Artwork:** only asim's own artwork goes on the site. The current prints don't meet this yet: see "Artwork rights" under Before launch. Ask before using any paid image-generation tool.
+- **Artwork:** the prints use manga art that asim says they have permission to sell (10 December 2026, see "Artwork rights" under Before launch). Don't add art from anywhere else without asking asim. Ask before using any paid image-generation tool.
 - **Prices:** one print size, 30 × 30 cm at A$35. Shipping is free in Australia and A$15 to the rest of the world, charged once per order however many prints are in it (Claude's default when the basket was added). Change these only when asim asks.
 
 ## Where things stand (10 December 2026)
@@ -14,10 +14,12 @@ An online store for asim's own manga and ink-style motivational quote prints. as
 Update this section when any of it changes.
 
 - **Latest work:** the new site in `public/new/` (see "New site" below). asim prefers it to the Indigo look but hasn't yet said to make it the real site, so the real pages still use the Indigo look.
+- **Catalog:** 30 prints. asim's December 2026 upload (`IMG_5689.zip`) added Nos. 15 to 30 and a sharp file for No. 14, Another Day. The six low-res prints were AI-upscaled (see "Low-res posters" under Before launch).
 - **Waiting on asim:**
-  - Art they're allowed to sell (see "Artwork rights" under Before launch). Claude suggested public-domain Japanese woodblock prints with asim's quotes as the quickest way to launch, and offered to put 10 to 15 of them in the preview. That needs asim's OK first, because the Artwork rule says only asim's own art.
+  - A copy of the written permission for the art, kept safe before launch (see "Artwork rights" under Before launch).
   - Whether one shipping fee per order is right, and a contact email for the store.
-- **Copies:** GitHub (`ASIMCODER123/asim`, branch `claude/exciting-ride-jhpbjg`) has everything except `public/print/`. asim's `kami-store.zip` has everything, print files included, but no git history, so older versions (like the four design options in c5b37db) are only on GitHub.
+  - Whether to fix "a expert" on No. 25 (see "Typo" under Before launch).
+- **Copies:** GitHub (`ASIMCODER123/asim`) has everything except `public/print/`. The 23 print files made in December 2026 (Nos. 14 to 30 and the six AI-upscaled prints) are in the Claude project's shared files, in `kami-print-files/`. The other seven (`feel-it`, `make-them-different`, `paid-a-price`, `afraid-to-live`, `consistent`, `the-life-you-want`, `do-something`) are only in asim's `kami-store.zip`, which has no git history, so older versions (like the four design options in c5b37db) are only on GitHub.
 
 ## Preview
 
@@ -45,7 +47,7 @@ The whole site, as plain static files with no framework. Only the HTML has a bui
   - `img/<slug>-og.jpg` (1200 × 630), the share picture.
   - `print/327963e66b2dab89/<slug>.jpg`, the full-size file Gelato prints from.
 - **Print folder name:** the random name keeps print files hard to guess, and `robots.txt` and `vercel.json` keep them out of search. Keep that name; `api/stripe-webhook.js` uses it.
-- **Print files and GitHub:** `.gitignore` keeps `public/print/` out of git while the GitHub repository is public. Deploy from a folder that has them.
+- **Print files and GitHub:** `.gitignore` keeps `public/print/` out of git while the GitHub repository is public. Deploy from a folder that has all 30: `kami-print-files/` in the Claude project's shared files plus the seven older ones from `kami-store.zip` (see "Copies" above).
 - **Links and paths:** poster pages are `poster.html#<slug>` (a hash, not a query string), and every path is relative. That way the site also works as a private preview inside Claude.
 
 ### `api/`
@@ -71,15 +73,17 @@ These are set in Vercel only:
 - Each poster in `products.json` has a `slug`, a `no` ("01", "02" and so on), a `title` and a `quote`. `"hidden": true` keeps a poster off the site.
 - To add a poster: `python3 tools/add_poster.py <picture> --title "…" --quote "…"`.
 - To swap in a better picture: `python3 tools/add_poster.py <picture> --slug <slug> --replace`.
+- To make a small picture (a screenshot, a phone-size post) big enough to print: `python3 tools/upscale.py <picture>`, then use the `-4x.png` it writes with `add_poster.py`. It's Real-ESRGAN's free x4plus model, run on this computer (needs `pip3 install pillow numpy onnx onnxruntime`; the model downloads once into `tools/.models/`). It takes a few minutes per picture.
+- Pictures that come with a white margin or a watermark need a square crop and cleaning first. In December 2026 Claude centred the square crop (moving it where words came within 1 cm of an edge), cut off thin black lines left along the edges by screenshots, and removed the faint @IWM10KAMI watermark by turning its light-grey marks white.
 - The `"hero"` list holds only sharp prints. When one of the low-res posters below gets its original file, it can join the list.
 - `add_poster.py` needs `pip3 install pillow`. Afterwards, `node tools/share_images.js http://localhost:8000` redraws the share pictures.
 
 ### Before launch
 
-- **Artwork rights (this blocks launch):** almost every print in the catalog is a panel from Takehiko Inoue's manga, nearly all from *Vagabond*, with asim's quote added (`another-day` is a cat drawing from an unknown source). The pictures asim uploaded in December 2026 (`IMG_5689.zip`) are Inoue's art too, from *Vagabond*, *Slam Dunk* and *Real*, so Claude didn't add them. Selling prints of someone else's art needs their written licence, and Stripe and Gelato both require the seller to hold the rights. Before going live, every print needs art that asim made, commissioned with written print rights, or that is in the public domain (for example Kuniyoshi, Hokusai or Yoshitoshi woodblock prints from the Met's Open Access or the Art Institute of Chicago's CC0 collection), with asim's quotes. The design, code and quotes don't depend on the pictures, so new art only means new catalog entries (`tools/add_poster.py`) and new crops in `public/new/media/`.
-- **Low-res posters:** these came from phone screenshots about 1170 px wide, with an "iwm10kami" watermark: `never-regret-trying`, `gods-plan`, `one-disciplined-day`, `taking-time`, `over-and-over` and `who-you-have-been`. They're fine on screen but soft at 30 cm. The December 2026 upload doesn't include them (see above). Any replacement art should be at least 3543 px (300 dpi).
-- **Hidden poster:** `another-day` stays hidden until there's a high-resolution file.
-- **Hero picture:** the home page opens with `make-them-different` because the `never-regret-trying` screenshot shows its watermark. Once asim's original is in, set `HERO` in `build_html.py` back (it also sets `og:image`), update the hero's alt text, label and "No." next to it, and put `never-regret-trying` first in the `"hero"` list.
+- **Artwork rights:** almost every print is a panel from Takehiko Inoue's manga (*Vagabond*, *Slam Dunk* and *Real*) with asim's quote added. Selling prints of someone else's art needs their written licence, and Stripe and Gelato both require the seller to hold the rights. On 10 December 2026 asim said they have that permission, so Claude added the December upload (`IMG_5689.zip`). Before going live, check that asim has the written permission to hand, since Stripe or Gelato can ask for it.
+- **Low-res posters:** `never-regret-trying`, `gods-plan`, `one-disciplined-day`, `taking-time`, `over-and-over` and `who-you-have-been` came from phone screenshots about 1170 px wide, with an "iwm10kami" watermark. In December 2026 Claude removed the watermarks and AI-upscaled them (`tools/upscale.py`) from their 1400 px site pictures to 4096 px print files. They print much sharper now, but the fine detail is the AI's reconstruction, so asim's original files would still be better. Any replacement art should be at least 3543 px (300 dpi).
+- **Hero picture:** the home page opens with `make-them-different`, first because the `never-regret-trying` screenshot showed its watermark and now because its picture is an AI upscale. Once asim's original is in, set `HERO` in `build_html.py` back (it also sets `og:image`), update the hero's alt text, label and "No." next to it, and put `never-regret-trying` first in the `"hero"` list.
+- **Typo:** No. 25, `like-a-beginner`, says "a expert" in the lettering on the print. The site's text says "an expert". Ask asim whether to fix the lettering.
 - **White strip:** `make-them-different` has a white strip about 5 mm deep along the bottom of its print file. On the home page sheet it reads as a slightly deeper paper edge at the bottom. Ask asim whether the print should be trimmed.
 - **About close-up:** `img/about-detail.webp` is a crop of the full-size `paid-a-price` print file.
 - **About text:** asim asked Claude for the best About line, and the new site's About page now opens with it: "Every KAMI print pairs Japanese ink art with one hard truth, so the push you need is on your wall before the excuses start." It's in `aboutHTML` in `public/new/app.js`; asim can change it. The old pages' About section (in `build_html.py`) is still a stand-in.
