@@ -44,7 +44,10 @@ const lastForm = () => new URLSearchParams(sent[sent.length - 1].body);
 const countries = (f) => [...f.entries()].filter(([k]) => k.startsWith("shipping_address_collection[allowed_countries]")).map(([, v]) => v);
 
 const shown = catalog.posters.filter((p) => !p.hidden);
-const hidden = catalog.posters.find((p) => p.hidden);
+// The hidden-print checks need a hidden print. When the catalog has none, a made-up one is added to it
+// in memory only (the API code reads this same object), so those checks always run.
+let hidden = catalog.posters.find((p) => p.hidden);
+if (!hidden) catalog.posters.push(hidden = { slug: "test-hidden-print", no: "00", title: "Test", quote: "Test", hidden: true });
 const [a, b] = shown;
 const cents = (n) => String(Math.round(n * 100));
 const au = catalog.shipping.find((z) => z.id === "au");
@@ -93,7 +96,7 @@ const world = catalog.shipping.find((z) => z.id === "world");
     ["an unknown shipping zone", { items: [{ slug: a.slug, qty: 1 }], ship: "moon" }],
     ["a body that isn't JSON", "{oops"],
   ];
-  if (hidden) refused.push(["a hidden print", { items: [{ slug: hidden.slug, qty: 1 }], ship: "au" }]);
+  refused.push(["a hidden print", { items: [{ slug: hidden.slug, qty: 1 }], ship: "au" }]);
   for (const [name, body] of refused) { r = await call(checkout, body); ok(r.code === 400 && typeof r.out.error === "string", `refuses ${name}`); }
   ok(sent.length === 0, "nothing refused reaches Stripe");
 
@@ -131,10 +134,8 @@ const world = catalog.shipping.find((z) => z.id === "world");
   const old = sent.length ? JSON.parse(sent[0].body) : null;
   ok(r.code === 200 && old && old.items.length === 1 && old.items[0].quantity === 1 && old.items[0].files[0].url.endsWith(`/${b.slug}.jpg`), "a one-print payment from before baskets still gets printed");
 
-  if (hidden) {
-    sent = []; r = await deliver(paid({ items: `${hidden.slug}:1` }));
-    ok(r.code === 200 && sent.length === 1, "a print hidden after it was paid for still gets printed");
-  }
+  sent = []; r = await deliver(paid({ items: `${hidden.slug}:1` }));
+  ok(r.code === 200 && sent.length === 1, "a print hidden after it was paid for still gets printed");
 
   sent = []; r = await deliver(paid({ items: `${a.slug}:2,no-such-print:1` }));
   ok(r.code === 200 && r.out.error && sent.length === 0, "an order with an unknown print is logged and not sent");
