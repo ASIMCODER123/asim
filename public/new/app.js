@@ -442,9 +442,10 @@ const regionName = (() => {
 })();
 
 // ---------- Shipping and returns ----------
-// The page is a parcel: a shipping label you address yourself (pick a country and the stamp, the
-// postmark, the dates and the barcode change to match), then the promise on a band of ink, the
-// countries by region, and the questions.
+// Leads with the answer most people want, in the prints' own lettering over a piece of ink art: free in
+// Australia, A$15 to the world. Then "when will it arrive": pick a country in a sentence and a print
+// travels the four stops to your door with the dates under them, on a band of ink. Then the promise,
+// shown as a torn print and its replacement, the countries by region, and the questions.
 const REGIONS = [
   ["Oceania", ["AU", "NZ"]],
   ["Asia", ["JP", "KR", "SG", "HK", "TW", "MY", "TH", "PH", "ID", "VN", "IN"]],
@@ -475,18 +476,26 @@ const dayRange = (a, b) => {
   const p = dayParts(a), q = dayParts(b);
   return p.m === q.m ? `${p.w} ${p.d} – ${day(b)}` : `${day(a)} – ${day(b)}`;
 };
-// A made-up barcode, different for each country
-const barcode = (seed) => {
-  let s = 0;
-  for (const c of seed) s = (s * 31 + c.charCodeAt(0)) % 2147483647;
-  const rnd = () => (s = (s * 16807 + 11) % 2147483647) / 2147483647;
-  let x = 0, out = "";
-  while (x < 236) { const w = 1 + Math.floor(rnd() * 3.2); out += `<rect x="${x}" width="${w}" height="44"/>`; x += w + 1 + Math.floor(rnd() * 3); }
-  return `<svg viewBox="0 0 240 44" preserveAspectRatio="none">${out}</svg>`;
-};
+// A ragged tear across the top right corner of a print, as two clip-paths: what's left, and the bit that
+// came off. The same every time (a fixed seed).
+const TEAR = (() => {
+  let seed = 11;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const pts = [];
+  for (let i = 1; i < 16; i++) {
+    const t = i / 16, j = (rnd() - 0.5) * 4.4;
+    pts.push(`${(54 + 46 * t + j * 0.72).toFixed(1)}% ${(48 * t - j * 0.69).toFixed(1)}%`);
+  }
+  return {
+    left: `polygon(0 0, 54% 0, ${pts.join(", ")}, 100% 48%, 100% 100%, 0 100%)`,
+    bit: `polygon(54% 0, 100% 0, 100% 48%, ${[...pts].reverse().join(", ")})`,
+  };
+})();
 const CHEV = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 function shippingHTML() {
+  const au = zone("au"), world = zone("world");
+  const lead = [...(cat.featured || []).filter((x) => bySlug.has(x)).map((x) => bySlug.get(x)), ...order][0];
   const codes = [...new Set(cat.shipping.flatMap((z) => z.countries))];
   const named = codes.map((c) => [c, regionName(c)]).sort((a, b) => a[1].localeCompare(b[1]));
   const seen = new Set(REGIONS.flatMap(([, l]) => l));
@@ -501,52 +510,52 @@ function shippingHTML() {
     ["What if it arrives damaged?", `Send a photo to ${IG.handle} on Instagram within 14 days of delivery and we'll print and send a new one at no cost. Because every print is made to order, we can't take returns for a change of mind.`],
   ];
   return `
-<section class="ship-open">
-  <h1 class="d" tabindex="-1">Shipping and returns</h1>
-  <p class="lead">${shipSentence()} Every print is made to order near you and sent tracked to your door.</p>
+<section class="sh-hero" data-wet>
+  <div class="sh-words">
+    <p class="sh-kicker">Shipping and returns</p>
+    <h1 class="d" tabindex="-1">${au ? `<span>Free in ${esc(au.label)}.</span>` : ""}${world ? `<span class="sh-out">${money(world.price)} to the world.</span>` : ""}</h1>
+    <ul class="sh-facts">
+      <li><b>One fee per order</b>, however many prints</li>
+      <li><b>Made near you</b>, so it doesn't fly halfway round the world</li>
+      <li><b>Tracked</b> to your door</li>
+    </ul>
+  </div>
+  <figure class="sh-art"><img src="media/shot-back.webp" data-gl="art" data-fade="0.42,0.2,0,0" alt="" width="1600" height="996" decoding="async"></figure>
 </section>
-<section class="slip-wrap" aria-labelledby="slip-t">
-  <h2 class="sr" id="slip-t">When your print arrives</h2>
-  <div class="slip" data-slip>
-    <div class="slip-to">
-      <p class="slip-k">From</p>
-      <p class="slip-from">KAMI, printed near you</p>
-      <label class="slip-k" for="slip-to">Sending to</label>
-      <div class="slip-pick"><select id="slip-to" class="d">${named.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join("")}</select>${CHEV}</div>
-    </div>
-    <div class="slip-ps" aria-hidden="true">
-      <div class="ps-wrap"><div class="ps"><span class="ps-z" data-stamp-z></span><span class="ps-p d" data-stamp-p></span><span class="ps-k num">${esc(cat.size.label)}</span></div></div>
-      <svg class="postmark" viewBox="0 0 220 96">
-        <path d="M0 30q7-6 14 0t14 0 14 0 14 0 14 0 14 0 14 0 14 0M0 42q7-6 14 0t14 0 14 0 14 0 14 0 14 0 14 0 14 0M0 54q7-6 14 0t14 0 14 0 14 0 14 0 14 0 14 0 14 0M0 66q7-6 14 0t14 0 14 0 14 0 14 0 14 0 14 0 14 0"/>
-        <circle cx="166" cy="48" r="40"/><circle cx="166" cy="48" r="33"/>
-        <text x="166" y="34" text-anchor="middle" class="pm-k">KAMI</text>
-        <text x="166" y="56" text-anchor="middle" class="pm-d" data-pm-d></text>
-        <text x="166" y="72" text-anchor="middle" class="pm-y" data-pm-y></text>
-      </svg>
-    </div>
-    <div class="slip-eta" aria-live="polite">
-      <p class="slip-k">Usually arrives</p>
-      <p class="eta d" data-eta></p>
-      <p class="eta-note" data-eta-note></p>
-    </div>
-    <ol class="trip">
-      <li><b>Ordered</b><span data-t0>Today</span></li>
+<section class="when" aria-labelledby="when-t">
+  <h2 class="sr" id="when-t">When it arrives</h2>
+  <p class="when-q d"><label for="ship-to">Sending to</label> <span class="when-pick"><select id="ship-to">${named.map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join("")}</select>${CHEV}</span></p>
+  <div class="when-a" aria-live="polite">
+    <p class="when-k">Usually at your door</p>
+    <p class="when-d d" data-eta></p>
+    <p class="when-note" data-eta-note></p>
+  </div>
+  <div class="trip" data-trip>
+    <div class="trip-line" aria-hidden="true"><span class="trip-fill"></span><span class="trip-print"><img src="${pic(lead.slug, true)}" alt="" width="700" height="700" decoding="async"></span></div>
+    <ol class="trip-stops">
+      <li><b>Ordered</b><span>Today</span></li>
       <li><b>Printed</b><span data-t1></span></li>
       <li><b>On its way</b><span>Tracking link by email</span></li>
       <li><b>At your door</b><span data-t2></span></li>
     </ol>
-    <div class="slip-foot" aria-hidden="true"><div class="slip-code" data-code></div><p class="num" data-code-t></p></div>
   </div>
-  <p class="slip-fine">Dates are estimates in business days. Public holidays can add a day or two.</p>
+  <p class="when-fine">Dates are estimates in business days. Public holidays can add a day or two.</p>
 </section>
-<section class="promise" aria-labelledby="promise-t">
-  <h2 class="d" id="promise-t">Arrived damaged? We'll print you a new one.</h2>
-  <ol class="promise-steps">
-    <li><span class="promise-n d" aria-hidden="true">1</span><p><b>Take a photo</b> of the damage within 14 days of delivery.</p></li>
-    <li><span class="promise-n d" aria-hidden="true">2</span><p><b>Send it to us</b> on Instagram at ${igLink(IG.handle)}.</p></li>
-    <li><span class="promise-n d" aria-hidden="true">3</span><p><b>We print and send a new one</b> at no cost to you.</p></li>
-  </ol>
-  <p class="promise-note">Every print is made to order, so we can't take returns for a change of mind.</p>
+<section class="mend" aria-labelledby="mend-t">
+  <h2 class="d" id="mend-t">Arrived damaged? We'll print you a new one.</h2>
+  <div class="mend-row">
+    <div class="mend-art" aria-hidden="true">
+      <div class="mend-torn"><span class="mend-left" style="clip-path:${TEAR.left}"><img src="${pic(lead.slug, true)}" alt="" width="700" height="700" loading="lazy" decoding="async"></span><span class="mend-bit" style="clip-path:${TEAR.bit}"><img src="${pic(lead.slug, true)}" alt="" width="700" height="700" loading="lazy" decoding="async"></span></div>
+      <svg class="mend-arrow" viewBox="0 0 80 24"><path d="M2 12C20 4 44 4 70 11M62 4l9 7-9 7"/></svg>
+      <div class="mend-new"><img src="${pic(lead.slug, true)}" alt="" width="700" height="700" loading="lazy" decoding="async"></div>
+    </div>
+    <ol class="mend-steps">
+      <li><span class="num">01</span><p><b>Take a photo</b> of the damage within 14 days of delivery.</p></li>
+      <li><span class="num">02</span><p><b>Send it to us</b> on Instagram at ${igLink(IG.handle)}.</p></li>
+      <li><span class="num">03</span><p><b>We print and send a new one</b> at no cost to you.</p></li>
+    </ol>
+  </div>
+  <p class="mend-note">Every print is made to order, so we can't take returns for a change of mind.</p>
 </section>
 <section class="where" aria-labelledby="where-t">
   <div class="where-head">
@@ -566,52 +575,50 @@ function shippingHTML() {
 </section>`;
 }
 
-// Fills in the label for the chosen country. The guess comes from the last country picked here, then the
-// browser's language (en-AU means Australia), then Australia. Picking one also sets the shipping choice
-// the print pages and the basket start with.
+// Fills in "when it arrives" for the chosen country, then sends the print along the four stops. The
+// guess comes from the last country picked here, then the browser's language (en-AU means Australia),
+// then Australia. Picking one also sets the shipping choice the print pages and the basket start with.
 function mountShipping(el) {
   const { on, off } = listen();
-  const sel = $("#slip-to", el);
+  const sel = $("#ship-to", el), trip = $("[data-trip]", el);
   if (!sel) return off;
   const has = (c) => !!c && !!sel.querySelector(`option[value="${c}"]`);
   const langs = navigator.languages || [navigator.language || ""];
   const fromLang = langs.map((l) => (/-([A-Z]{2})\b/i.exec(l) || [])[1]).map((c) => c && c.toUpperCase()).find(has);
   sel.value = [store.get("kami-country"), fromLang, "AU"].find(has) || sel.options[0].value;
-  const wrap = $(".ps-wrap", el), mark = $(".postmark", el);
-  const set = (txt, sel2) => { const n = $(sel2, el); if (n) n.textContent = txt; };
-  let lastZone = null;
+  const set = (txt, q) => { const n = $(q, el); if (n) n.textContent = txt; };
   const today = new Date();
-  const fill = (animate) => {
-    const c = sel.value, z = zoneOf(c);
+  const fill = () => {
+    const z = zoneOf(sel.value);
     if (!z) return;
     const days = daysIn(z.note);
-    const made = addBiz(today, MAKE[1]);
-    set(z.label, "[data-stamp-z]");
-    set(z.price ? money(z.price) : "Free", "[data-stamp-p]");
-    const pd = dayParts(today);
-    set(`${pd.d} ${pd.m}`.toUpperCase(), "[data-pm-d]");
-    set(String(today.getFullYear()), "[data-pm-y]");
-    set(days ? dayRange(addBiz(today, days[0]), addBiz(today, days[1])) : z.note, "[data-eta]");
+    const when = days ? dayRange(addBiz(today, days[0]), addBiz(today, days[1])) : z.note;
+    set(when, "[data-eta]");
     set(`${z.price ? `${money(z.price)} shipping` : "Free shipping"}, ${z.note}, tracked. One fee per order, however many prints.`, "[data-eta-note]");
-    set(`By ${day(made)}`, "[data-t1]");
-    set(days ? dayRange(addBiz(today, days[0]), addBiz(today, days[1])) : z.note, "[data-t2]");
-    $("[data-code]", el).innerHTML = barcode(c);
-    set(`KAMI ${c} ${cat.size.label.replace(/\s/g, "")}`, "[data-code-t]");
-    if (animate && !reduce) {
-      if (z.id !== lastZone) { wrap.classList.remove("thunk"); void wrap.offsetWidth; wrap.classList.add("thunk"); }
-      mark.classList.remove("thunk"); void mark.getBoundingClientRect(); mark.classList.add("thunk");
-    }
-    lastZone = z.id;
+    set(`By ${day(addBiz(today, MAKE[1]))}`, "[data-t1]");
+    set(when, "[data-t2]");
   };
-  fill(false);
+  // the print sets off when the stops scroll into view, and again from the start for each new country
+  const go = () => { trip.classList.remove("go"); void trip.offsetWidth; trip.classList.add("go"); };
+  fill();
   on(sel, "change", () => {
     store.set("kami-country", sel.value);
     const z = zoneOf(sel.value);
     if (z) store.set("kami-ship", z.id);
-    fill(true);
+    fill();
+    if (trip.classList.contains("in")) go();
   });
-  const stop = rise($(".slip", el), null, "0px");
-  return () => { off(); stop(); };
+  let io = null;
+  if (reduce || !("IntersectionObserver" in window)) trip.classList.add("go", "in");
+  else {
+    trip.classList.add("rise");
+    io = new IntersectionObserver((es) => {
+      if (es.some((e) => e.isIntersecting)) { trip.classList.add("in"); go(); io.disconnect(); }
+    }, { rootMargin: "0px 0px -20% 0px" });
+    io.observe(trip);
+  }
+  const stop = rise($(".mend-art", el), null, "0px 0px -15% 0px");
+  return () => { off(); stop(); if (io) io.disconnect(); };
 }
 
 const thanksHTML = () => `
