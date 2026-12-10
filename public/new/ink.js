@@ -219,6 +219,8 @@ uniform vec3 uLoupe;
 uniform vec2 uLoupeUv;
 uniform float uLoupeZ;
 uniform float uDim;
+uniform float uSoak;
+uniform float uBlur;
 out vec4 o;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
@@ -232,7 +234,8 @@ void main() {
   }
   // A small negative bias keeps the picture crisp when it is drawn a little smaller than the file:
   // without it the graphics chip blends in the half-size copy and the ink lines go soft.
-  vec3 c = texture(uTex, uv, -0.6).rgb;
+  // uBlur reads a coarser copy of the picture, which is a cheap soft blur (the cards that step back)
+  vec3 c = texture(uTex, uv, -0.6 + uBlur).rgb;
   if (uLoupe.z > 0.0) {
     float d = length(vSp - uLoupe.xy);
     float lens = 1.0 - smoothstep(uLoupe.z - 1.5, uLoupe.z, d);
@@ -253,6 +256,7 @@ void main() {
     c += sheen * 0.045 * uLight;
   }
   if (uGrain > 0.0) c *= 1.0 - uGrain * hash(floor(vUv * uBox * 1.25));
+  c = mix(c, uPaper, uSoak);
   c = clamp(c * (1.0 - uDim), 0.0, 1.0);
   float a = uAlpha;
   if (uFade.x > 0.0) a *= smoothstep(0.0, uFade.x, vUv.x);
@@ -745,7 +749,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
         low: el.dataset.low ? abs(el.dataset.low) : null,
         fade: el.dataset.fade ? el.dataset.fade.split(",").map(Number) : [0, 0, 0, 0],
         loupe: "loupe" in el.dataset && fine,
-        r: null, bowX: 0, bowY: 0, hover: 0, zoom: 1, rx: 0, ry: 0, alpha: 1, hold: false, shown: false, enter: 0,
+        r: null, bowX: 0, bowY: 0, hover: 0, soak: 0, zoom: 1, rx: 0, ry: 0, alpha: 1, hold: false, shown: false, enter: 0,
+        link: el.closest("a"), list: el.closest("ol, ul"),
       };
       if (el.complete && el.naturalWidth) texture(src, el);
       // (Before it loads, a picture with a srcset doesn't know yet which file it will pick, so ask again
@@ -831,6 +836,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
   addEventListener("touchend", () => { ptr.on = false; }, { passive: true });
   document.addEventListener("pointerleave", () => { ptr.on = false; wake(); });
   addEventListener("scroll", () => wake(), { passive: true });
+  addEventListener("focusin", () => wake());
+  addEventListener("focusout", () => wake());
   addEventListener("resize", () => { wake(); dirty = true; });
 
   // ---------- The shop wall ----------
@@ -1111,6 +1118,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
     gl.uniform2f(u.uLoupeUv, o.loupeUv ? o.loupeUv[0] : 0.5, o.loupeUv ? o.loupeUv[1] : 0.5);
     gl.uniform1f(u.uLoupeZ, 2.6);
     gl.uniform1f(u.uDim, o.dim || 0);
+    gl.uniform1f(u.uSoak, o.soak || 0);
+    gl.uniform1f(u.uBlur, o.blur || 0);
     gl.bindVertexArray(GRID.vao);
     gl.drawElements(gl.TRIANGLES, GRID.count, gl.UNSIGNED_SHORT, 0);
   };
@@ -1193,12 +1202,22 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    // shadows first, under the sheets
+    // Pointing at a card, or tabbing to it, brings it forward: it lifts off the page and tilts under the
+    // pointer, and the other cards in its grid soak back into the paper (21st.dev's Focus Cards and Tilt).
+    let lead = null;
     for (const pl of planes) {
-      if (pl.kind !== "sheet" || pl.hold || !pl.r || !visible(pl.r)) continue;
-      const rec = pick(pl);
-      if (!rec) continue;
-      shadowDraw(pl.r, { dx: 16 - pl.ry * 60, dy: 26 + pl.rx * 40, blur: Math.max(14, pl.r.width * 0.035), a: 0.3 * pl.alpha * fk });
+      if (pl.kind === "card" && pl.link && pl.r && (pl.link.matches(":hover") || pl.link.matches(":focus-visible"))) { lead = pl; break; }
+    }
+
+    // shadows first, under the sheets (and under a lifted card)
+    for (const pl of planes) {
+      if (pl.hold || !pl.r || !visible(pl.r)) continue;
+      if (pl.kind === "sheet") {
+        if (!pick(pl)) continue;
+        shadowDraw(pl.r, { dx: 16 - pl.ry * 60, dy: 26 + pl.rx * 40, blur: Math.max(14, pl.r.width * 0.035), a: 0.3 * pl.alpha * fk });
+      } else if (pl.kind === "card" && pl.hover > 0.01 && pl.shown) {
+        shadowDraw(pl.r, { dx: 8 - pl.ry * 50, dy: 14 + pl.rx * 40, blur: Math.max(10, pl.r.width * 0.035), a: 0.24 * pl.hover * fk });
+      }
     }
 
     const u = P.plane.u;
@@ -1220,8 +1239,22 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
       const inside = ptr.on && ptr.x >= r.left && ptr.x <= r.right && ptr.y >= r.top && ptr.y <= r.bottom;
       const o = { wet: k.wet, mul: k.mul, grain: k.grain, light: k.light, fade: pl.fade, alpha: fk };
       if (pl.kind === "card") {
-        pl.hover = lerp(pl.hover, inside && ptr.type === "mouse" ? 1 : 0, 0.12);
-        o.zoom = 1 + pl.hover * 0.05;
+        const on = pl === lead;
+        pl.hover = lerp(pl.hover, on ? 1 : 0, 0.12);
+        pl.soak = lerp(pl.soak, lead && !on && lead.list === pl.list ? 1 : 0, 0.1);
+        // the side under the pointer presses in, up to about 7 degrees
+        let tx = 0, ty = 0;
+        if (on && inside && !reduce && ptr.on && ptr.type === "mouse") {
+          tx = -((ptr.y - r.top) / r.height - 0.5) * 0.24;
+          ty = ((ptr.x - r.left) / r.width - 0.5) * 0.24;
+        }
+        pl.rx = lerp(pl.rx, tx, 0.1);
+        pl.ry = lerp(pl.ry, ty, 0.1);
+        o.rx = pl.rx; o.ry = pl.ry;
+        o.z = reduce ? 0 : pl.hover * 28;
+        o.zoom = 1 + pl.hover * 0.03;
+        o.soak = pl.soak * 0.55;
+        o.blur = pl.soak * 1.6;
         o.bowX = pl.bowX; o.bowY = pl.bowY;
       } else if (pl.kind === "sheet") {
         // the sheet leans away from the pointer, and turns to face you when you look closely

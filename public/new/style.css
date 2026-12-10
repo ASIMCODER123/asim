@@ -170,10 +170,17 @@ html[data-tone=ink] .btn:hover, .scene-ink .btn:hover { background: #dcdcd8; }
 .all-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 64px; align-items: end; margin-bottom: clamp(32px, 5vh, 56px); }
 .all-head h2 { font-size: clamp(56px, 6.4vw, 112px); }
 .all-head p { max-width: 44ch; }
-.all-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(150px, 27vw), 1fr)); gap: 32px clamp(12px, 1.6vw, 24px); margin-bottom: clamp(36px, 6vh, 56px); }
-.all .card-t { font-size: clamp(17px, 1.5vw, 24px); }
-.all .card-meta { padding-top: 10px; gap: 8px; }
-.all .card-no { font-size: 13px; }
+/* The gallery grid from 21st.dev: four columns, and in each five prints a big one spans two columns and two
+   rows, on the left and then on the right (gridHTML in app.js). Its line sits under it. Phones keep two columns. */
+.all-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(28px, 3.2vw, 48px) clamp(12px, 1.6vw, 24px); margin-bottom: clamp(36px, 6vh, 56px); }
+.all .card-t { font-size: clamp(20px, 1.9vw, 32px); }
+.all .card-meta { padding-top: 12px; gap: 6px 12px; }
+.all .card-no { font-size: 14px; }
+.card-big { grid-column: span 2; grid-row: span 2; }
+.card-big a { display: flex; flex-direction: column; height: 100%; }
+.card-big .card-meta { flex-wrap: wrap; align-content: flex-start; }
+.all .card-big .card-t { font-size: clamp(34px, 3.6vw, 64px); }
+.card-q { flex-basis: 100%; max-width: 46ch; color: var(--fg-2); font-size: 16px; line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 .card a { display: block; text-decoration: none; }
 .card-img { display: block; aspect-ratio: 1; background: var(--sheet); overflow: hidden; }
@@ -182,6 +189,18 @@ html[data-tone=ink] .btn:hover, .scene-ink .btn:hover { background: #dcdcd8; }
 .card-t { font: 400 clamp(26px, 2.4vw, 40px)/1 var(--display); text-transform: uppercase; }
 .card-no { font-size: 15px; color: var(--fg-2); }
 .card a:hover .card-t { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+/* Pointing at a print, or tabbing to it, brings it forward and lets the others in its grid soak back into the
+   paper (21st.dev's Focus Cards, with a tilt). WebGL draws the pictures (ink.js); this does the words, and the
+   pictures too when WebGL isn't running. */
+.card-meta { transition: opacity .35s ease; }
+.card-img img { transition: opacity .35s ease, filter .35s ease, transform .6s var(--ease); }
+:is(.all-list, .more-list):has(a:focus-visible) .card:not(:has(a:focus-visible)) .card-meta { opacity: .3; }
+html:not(.gl) :is(.all-list, .more-list):has(a:focus-visible) .card:not(:has(a:focus-visible)) .card-img img { opacity: .4; filter: blur(3px); }
+@media (hover: hover) and (pointer: fine) {
+  :is(.all-list, .more-list):has(a:hover) .card:not(:has(a:hover)) .card-meta { opacity: .3; }
+  html:not(.gl) :is(.all-list, .more-list):has(a:hover) .card:not(:has(a:hover)) .card-img img { opacity: .4; filter: blur(3px); }
+  html:not(.gl) .card a:hover .card-img img { transform: scale(1.04); }
+}
 
 /* Home: the paper itself */
 .made { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 110px); align-items: center; padding: clamp(72px, 12vh, 140px) var(--pad); }
@@ -283,8 +302,31 @@ html:not(.gl) .wall-links b { font: 400 30px/1 var(--display); text-transform: u
 .total { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; font-size: 15px; color: var(--fg-2); }
 .buy-btns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
 .buy-btn { width: 100%; min-height: 60px; font-size: 18px; }
-.buy-btn[aria-busy=true] { cursor: progress; background: #2b2b2b; }
-.btn-line[aria-busy=true] { background: var(--line); }
+.buy-btn[aria-busy=true] { cursor: progress; }
+
+/* The buy buttons fill with liquid: 21st.dev's Liquid Button in paper and ink. The other tone waits under
+   the bottom edge; pointing, focusing or pressing raises it with two rolling waves on top, and while checkout
+   opens it stays up and bobs. The label is drawn in difference, so it reads white over ink and black over
+   paper, even where a wave crosses it. Reduced motion stops the waves and makes the rise instant. */
+.buy-btn { position: relative; isolation: isolate; overflow: hidden; --liq: var(--paper); }
+.buy-btn, .buy-btn:hover, .buy-btn[aria-busy=true] { background: #000; }
+.buy-btn.btn-line, .buy-btn.btn-line:hover, .buy-btn.btn-line[aria-busy=true] { background: var(--paper); box-shadow: none; --liq: #000; }
+.buy-btn::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1.5px #000; pointer-events: none; }
+.liq { position: absolute; inset: 0; z-index: -1; background: var(--liq); transform: translateY(calc(100% + 20px)); transition: transform .7s cubic-bezier(.22, 1, .36, 1); }
+.liq::before, .liq::after { content: ""; position: absolute; left: 0; bottom: calc(100% - 1px); background: var(--liq); -webkit-mask: var(--wave) repeat-x left bottom / var(--w) 100%; mask: var(--wave) repeat-x left bottom / var(--w) 100%; animation: roll var(--t) linear infinite; }
+.liq::before { --w: 90px; --t: 1.7s; width: calc(100% + 90px); height: 12px; }
+.liq::after { --w: 140px; --t: 2.9s; width: calc(100% + 140px); height: 17px; opacity: .45; animation-direction: reverse; }
+.buy-btn { --wave: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 90 14' preserveAspectRatio='none'%3E%3Cpath d='M0 7Q22.5 0 45 7T90 7V14H0Z'/%3E%3C/svg%3E"); }
+@keyframes roll { to { transform: translateX(calc(var(--w) * -1)); } }
+.buy-btn:focus-visible .liq, .buy-btn[aria-busy=true] .liq { transform: translateY(30%); }
+.buy-btn:active .liq { transform: translateY(30%); transition-duration: .3s; }
+.buy-btn[aria-busy=true] .liq { animation: bob 1.4s ease-in-out infinite; }
+@keyframes bob { 0%, 100% { transform: translateY(30%); } 50% { transform: translateY(44%); } }
+@media (hover: hover) { .buy-btn:hover .liq { transform: translateY(30%); } }
+.lbl { display: inline-flex; align-items: center; gap: 10px; color: #fff; mix-blend-mode: difference; }
+.arr { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .35s var(--ease); }
+.buy-btn:hover .arr, .buy-btn:focus-visible .arr { transform: translateX(4px); }
+.buy-btn[aria-busy=true] .arr { display: none; }
 .msg { font-size: 15px; padding: 12px 14px; border-radius: 6px; background: #fff; border: 1px solid var(--line); display: none; }
 .msg.show { display: block; }
 .notes { display: grid; gap: 6px; margin-top: 28px; font-size: 15px; color: var(--fg-2); }
@@ -430,9 +472,11 @@ html:not(.gl) .wall-links b { font: 400 30px/1 var(--display); text-transform: u
   .hero-art { position: relative; right: auto; bottom: auto; margin: 12px calc(var(--pad) * -1) 0 0; width: 150vw; max-width: none; flex: none; align-self: flex-end; }
   .hero-art img { -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%); }
   .facts div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
-  .all-list { gap: 20px 12px; }
-  .all .card-t { font-size: 16px; }
+  .all-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 12px; }
+  .all .card-t { font-size: 17px; }
   .all .card-no { display: none; }
+  .all .card-big .card-t { font-size: 34px; }
+  .card-q { font-size: 15px; }
   .buy-btns { grid-template-columns: minmax(0, 1fr); }
   .room-view { width: 100%; aspect-ratio: 1; }
   .room-dim { font-size: 13px; }

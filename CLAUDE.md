@@ -40,7 +40,7 @@ The whole site, as plain static files with no framework. Only the HTML has a bui
   - `app.js`: shop grid, poster page, shipping choice, checkout call.
   - `motion.js`: shop prints leaning toward the pointer, the poster-page zoom, page transitions.
   - `sheet.js`: the turning 3D sheet at the top of the home page.
-- **Catalog:** `products.json` is the only place prices live. The pages show it and `api/checkout.js` charges from it. Its `"hero"` list sets which prints the home page sheet turns through.
+- **Catalog:** `products.json` is the only place prices live. The pages show it and `api/checkout.js` charges from it. Its `"hero"` list sets which prints the home page sheet turns through, and its `"featured"` list sets the six prints the new site's home grid shows big.
 - **Image files for each poster `<slug>`:**
   - `img/<slug>.webp` (1400 px) and `img/<slug>-sm.webp` (700 px).
   - `img/<slug>-sm.jpg` (600 px), the picture on Stripe's checkout page.
@@ -75,7 +75,7 @@ These are set in Vercel only:
 - To swap in a better picture: `python3 tools/add_poster.py <picture> --slug <slug> --replace`.
 - To make a small picture (a screenshot, a phone-size post) big enough to print: `python3 tools/upscale.py <picture>`, then use the `-4x.png` it writes with `add_poster.py`. It's Real-ESRGAN's free x4plus model, run on this computer (needs `pip3 install pillow numpy onnx onnxruntime`; the model downloads once into `tools/.models/`). It takes a few minutes per picture.
 - Pictures that come with a white margin or a watermark need a square crop and cleaning first. In December 2026 Claude centred the square crop (moving it where words came within 1 cm of an edge), cut off thin black lines left along the edges by screenshots, and removed the faint @IWM10KAMI watermark by turning its light-grey marks white.
-- The `"hero"` list holds only sharp prints. When one of the low-res posters below gets its original file, it can join the list.
+- The `"hero"` and `"featured"` lists hold only sharp prints. When one of the low-res posters below gets its original file, it can join them. Keep No. 25 out of `"featured"` while its lettering says "a expert".
 - `add_poster.py` needs `pip3 install pillow`. Afterwards, `node tools/share_images.js http://localhost:8000` redraws the share pictures.
 
 ### Before launch
@@ -130,9 +130,14 @@ asim turned down the Indigo look and four 3D design options as "not eye catching
 - **What moves:**
   - A short opening on the first visit of each session: five cuts with the line from No. 07, then the 紙 KAMI seal. Any click, key, scroll or touch skips it.
   - Page changes: ink floods out from the click, the next page's name shows, then the ink drains with drips. Clicking a print flies its picture in 3D onto the print's page.
-  - Home: the art smears under the pointer. Below it, the 2nd to 4th prints in the `"hero"` list soak into the paper one at a time as you scroll, darkest ink first, while their line fills in word by word (`mountStory` in `app.js`). A sheet of every print follows.
+  - Home: the art smears under the pointer. Below it, the 2nd to 4th prints in the `"hero"` list soak into the paper one at a time as you scroll, darkest ink first, while their line fills in word by word (`mountStory` in `app.js`). A gallery grid of every print follows (below).
   - Shop: a wall of all the prints you drag around, bending into a sphere while you drag. "List" switches to a plain list that previews each print beside the pointer. The choice is remembered.
   - Print page: the print hangs as a 3D sheet that leans toward the pointer, with a close-up loupe.
+- **Designs from 21st.dev (December 2026):** asim connected the 21st.dev connector and asked for these three. 21st's components are React, so each was rebuilt in the site's own HTML, CSS and WebGL, in its colours and type.
+  - Home grid (`gridHTML` in `app.js`), after Shadcn Studio's Gallery Component: four columns (two on phones), and in each five prints one big print (two columns by two rows, with its line under it) beside four small ones, on the left, then on the right. The big ones come from the catalog's `"featured"` list. Cards use a srcset, so the 1400 px file loads only where a card is big or the screen is 2x.
+  - Card hover, after Aceternity's Focus Cards and Motion Primitives' Tilt: pointing at a card, or tabbing to it, lifts it with a shadow and tilts the side under the pointer in (up to about 7°), while the other cards in that grid soak back into the paper (`lead` in `ink.js`'s render; `uSoak` and `uBlur` in the plane shader). CSS dims the other captions, and blurs the other pictures without WebGL. Touch screens get no hover.
+  - Buy buttons ("Add to basket", "Buy now", "Go to checkout"), after the Liquid Button: the other tone rises in the button with two rolling waves when you point, focus or press, and stays up, bobbing, while checkout opens. The label is drawn in `mix-blend-mode: difference`, so it reads on both tones.
+  - The free 21st plan gives 2 code fetches a day; searching is free.
 - **Fallbacks:**
   - Without WebGL (test with `?nogl` in the address), a plain black cover does the page changes, the shop is a grid, and the flights still run.
   - Reduced motion turns off the opening, the ink and the page-change effects.

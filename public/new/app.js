@@ -132,10 +132,32 @@ async function load() {
 }
 
 // ---------- Pages ----------
-const cardHTML = (p) => `<li class="card"><a href="#${esc(p.slug)}" data-fly="${esc(p.slug)}">
-  <span class="card-img"><img src="${pic(p.slug, true)}" data-gl="card" alt="${esc(p.title)}: ${esc(p.quote)}" width="700" height="700" loading="lazy" decoding="async"></span>
-  <span class="card-meta"><span class="card-t">${esc(p.title)}</span><span class="card-no num">No. ${esc(p.no)}</span></span>
+// A print in a grid. A big one spans two columns and two rows, with its line under it.
+// sizes says how wide the card shows, so phones and 2x screens get the 1400 px file only where it's needed.
+const cardHTML = (p, { big = false, sizes = "(max-width: 600px) 46vw, 23vw" } = {}) => `<li class="card${big ? " card-big" : ""}"><a href="#${esc(p.slug)}" data-fly="${esc(p.slug)}">
+  <span class="card-img"><img srcset="${pic(p.slug, true)} 700w, ${pic(p.slug)} 1400w" sizes="${big ? "(max-width: 600px) 92vw, 46vw" : sizes}" src="${pic(p.slug, true)}" data-gl="card" alt="${esc(p.title)}: ${esc(p.quote)}" width="700" height="700" loading="lazy" decoding="async"></span>
+  <span class="card-meta"><span class="card-t">${esc(p.title)}</span><span class="card-no num">No. ${esc(p.no)}</span>${big ? `<span class="card-q">${esc(p.quote)}</span>` : ""}</span>
 </a></li>`;
+
+// All the prints on the home page, laid out like the gallery grid on 21st.dev: each five prints make a block
+// of one big print beside four small ones, the big one on the left, then on the right. The big ones are the
+// catalog's "featured" prints; the rest follow in the usual order. (On phones a block is the big print
+// across the screen with two rows of two, above or below it.)
+function gridHTML() {
+  const feat = (cat.featured || []).map((s) => bySlug.get(s)).filter(Boolean);
+  const rest = order.filter((p) => !feat.includes(p));
+  return posters.map((_, i) => {
+    const whole = Math.floor(i / 5) * 5 + 5 <= posters.length;
+    const big = whole && (Math.floor(i / 5) % 2 ? i % 5 === 2 : i % 5 === 0);
+    const p = (big ? feat.shift() : rest.shift()) || feat.shift() || rest.shift();
+    return cardHTML(p, { big });
+  }).join("");
+}
+
+// The buy buttons fill with liquid when you point at them, press them or while checkout opens: ink rising in
+// an outlined button, paper rising in a black one (adapted from 21st.dev's Liquid Button).
+const LIQ = `<span class="liq" aria-hidden="true"></span>`;
+const ARROW = `<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>`;
 
 // One word per span, so the words can fill with ink one after another as you scroll.
 const wordsHTML = (q) => q.replace(/\.$/, "").split(/\s+/).map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(" ");
@@ -183,7 +205,7 @@ function homeHTML() {
     <h2 class="d" id="all-t">${say(n)} prints</h2>
     <p class="quiet">Each one ${esc(cat.size.label)} on 200 gsm matte paper, ${money(price())}. ${shipSentence()}</p>
   </div>
-  <ol class="all-list">${order.map(cardHTML).join("")}</ol>
+  <ol class="all-list">${gridHTML()}</ol>
   <a class="btn" href="#shop">Open the shop</a>
 </section>
 
@@ -282,8 +304,8 @@ function printHTML(p) {
       ${shipHTML()}
       <p class="total"><span data-total-note></span><span class="num" data-total></span></p>
       <div class="buy-btns">
-        <button class="btn buy-btn" type="button" data-add>Add to basket</button>
-        <button class="btn btn-line buy-btn" type="button" data-buy><span data-idle>Buy now</span><span data-busy hidden>Opening checkout</span></button>
+        <button class="btn buy-btn" type="button" data-add>${LIQ}<span class="lbl">Add to basket</span></button>
+        <button class="btn btn-line buy-btn" type="button" data-buy>${LIQ}<span class="lbl"><span data-idle>Buy now</span><span data-busy hidden>Opening checkout</span>${ARROW}</span></button>
       </div>
       <p class="msg" role="status" data-msg></p>
     </div>
@@ -299,7 +321,7 @@ function printHTML(p) {
 ${roomHTML(p)}
 <nav class="more" aria-labelledby="more-t">
   <div class="more-head"><h2 class="d" id="more-t">More prints</h2><a class="link" href="#shop">See all ${n}</a></div>
-  <ol class="more-list">${more.map(cardHTML).join("")}</ol>
+  <ol class="more-list">${more.map((q) => cardHTML(q, { sizes: "(max-width: 600px) 30vw, 31vw" })).join("")}</ol>
 </nav>`;
 }
 
@@ -676,7 +698,7 @@ function mountBasket(el) {
       <div class="sum-total"><dt>Total</dt><dd class="num" data-sum></dd></div>
     </dl>
     <p class="sum-note">One shipping fee for the whole order, however many prints.</p>
-    <button class="btn buy-btn" type="button" data-buy><span data-idle>Go to checkout</span><span data-busy hidden>Opening checkout</span></button>
+    <button class="btn buy-btn" type="button" data-buy>${LIQ}<span class="lbl"><span data-idle>Go to checkout</span><span data-busy hidden>Opening checkout</span>${ARROW}</span></button>
     <p class="msg" role="status" data-msg></p>
   </aside>
 </div>`;
