@@ -171,7 +171,7 @@ function homeHTML() {
     <a class="btn" href="#shop">Shop the prints</a>
     ${hero ? `<p class="hero-hint" data-gl-only>The ink is still wet: ${hint}. From <a href="#${hero.slug}">No. ${esc(hero.no)}, ${esc(hero.title)}</a>.</p>` : ""}
   </div>
-  <figure class="hero-art"><img src="media/hero-field.webp" srcset="media/hero-field-sm.webp 1200w, media/hero-field.webp 2400w" sizes="(max-width: 600px) 150vw, min(68vw, 124vh)" data-gl="art" data-fade="0.24,0,0,0" alt="A samurai crouched in a field of ink, from the print Make Them Different" width="2400" height="1779" fetchpriority="high" decoding="async"></figure>
+  <figure class="hero-art"><img srcset="media/hero-field-sm.webp 1200w, media/hero-field.webp 2400w" sizes="(max-width: 600px) 150vw, min(68vw, 124vh)" src="media/hero-field.webp" data-gl="art" data-fade="0.24,0,0,0" alt="A samurai crouched in a field of ink, from the print Make Them Different" width="2400" height="1779" fetchpriority="high" decoding="async"></figure>
 </section>
 
 <section class="story" aria-label="${say(story.length)} prints up close">
@@ -986,16 +986,26 @@ menu.addEventListener("keydown", (e) => {
 });
 
 // ---------- Smooth wheel scrolling (mouse and trackpad only) ----------
+// The page glides toward where the wheel sent it. Two things keep it smooth:
+// - it eases by time, not by frame, so it feels the same at 60, 120 or 144 frames a second and
+//   doesn't stutter when a frame comes late;
+// - while the WebGL ink runs, each step happens inside ink.js's own frame, just before it measures
+//   the page, so the pictures drawn in WebGL and the words in the page always move together.
+//   (With a separate loop the pictures trailed the words by a frame.)
 const smooth = (() => {
-  let target = 0, cur = 0, active = false;
+  let target = 0, cur = 0, active = false, last = 0, tau = 0.11, max = 0, own = 0, pad = 0;
   const enabled = finePointer && !reduce;
-  const step = () => {
+  const measure = () => { max = Math.max(0, root.scrollHeight - innerHeight); };
+  const step = (t) => {
     if (!active) return;
-    cur += (target - cur) * 0.1;
-    if (Math.abs(target - cur) < 0.4) { cur = target; active = false; }
+    const dt = Math.min(0.05, Math.max(0.001, (t - (last || t - 16.7)) / 1000));
+    last = t;
+    cur += (target - cur) * (1 - Math.exp(-dt / tau));
+    if (Math.abs(target - cur) < 0.5) { cur = target; active = false; }
     scrollTo(0, cur);
-    if (active) requestAnimationFrame(step);
   };
+  // Without the ink, the glide runs its own loop.
+  const loop = (t) => { own = 0; step(t); if (active && !ink) own = requestAnimationFrame(loop); };
   if (enabled) {
     addEventListener("wheel", (e) => {
       if (e.ctrlKey || e.defaultPrevented) return;
@@ -1003,15 +1013,24 @@ const smooth = (() => {
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
       e.preventDefault();
       const k = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? innerHeight : 1;
-      if (!active) { cur = scrollY; target = scrollY; }
-      target = clamp(target + e.deltaY * k, 0, root.scrollHeight - innerHeight);
-      if (!active) { active = true; requestAnimationFrame(step); }
+      // A trackpad already glides by itself (many small steps), so follow it closely; a mouse
+      // wheel jumps in big notches, so ease those out more.
+      // (Once a gesture looks like a trackpad, it stays one until it pauses, so a fast swipe doesn't change feel half way.)
+      const tNow = e.timeStamp || performance.now();
+      if (e.deltaMode === 0 && Math.abs(e.deltaY) < 40) pad = tNow;
+      tau = tNow - pad < 250 ? 0.05 : 0.11;
+      if (tNow - pad < 250) pad = tNow;
+      if (!active) { cur = scrollY; target = scrollY; last = 0; measure(); }
+      target = clamp(target + e.deltaY * k, 0, max);
+      active = true;
+      if (!ink && !own) own = requestAnimationFrame(loop);
     }, { passive: false });
     const stop = () => { if (active) { active = false; target = cur = scrollY; } };
     addEventListener("keydown", stop);
     addEventListener("pointerdown", stop);
+    addEventListener("resize", measure);
   }
-  return { jump(y) { active = false; target = cur = y; scrollTo(0, y); } };
+  return { step, jump(y) { active = false; target = cur = y; scrollTo(0, y); } };
 })();
 
 // ---------- Clicks: remember where, and whether a print should fly ----------
@@ -1102,7 +1121,7 @@ async function boot() {
     try {
       const m = await import("./ink.js");
       ink = m.createInk({
-        canvas: $("#gl"), floodCanvas: $("#flood"), reduce, fine: finePointer,
+        canvas: $("#gl"), floodCanvas: $("#flood"), reduce, fine: finePointer, beforeFrame: smooth.step,
         onLost() { ink = null; root.classList.remove("gl", "wallmode"); },
       });
     } catch (e) {

@@ -230,13 +230,15 @@ void main() {
     vec2 v = texture(uVel, vec2(vSp.x / uView.x, 1.0 - vSp.y / uView.y)).xy;
     uv -= vec2(v.x, -v.y) * uWet / uBox * sc;
   }
-  vec3 c = texture(uTex, uv).rgb;
+  // A small negative bias keeps the picture crisp when it is drawn a little smaller than the file:
+  // without it the graphics chip blends in the half-size copy and the ink lines go soft.
+  vec3 c = texture(uTex, uv, -0.6).rgb;
   if (uLoupe.z > 0.0) {
     float d = length(vSp - uLoupe.xy);
     float lens = 1.0 - smoothstep(uLoupe.z - 1.5, uLoupe.z, d);
     if (lens > 0.0) {
       vec2 luv = uLoupeUv + (uv - uLoupeUv) / uLoupeZ;
-      c = mix(c, texture(uTex, luv).rgb, lens);
+      c = mix(c, texture(uTex, luv, -0.6).rgb, lens);
     }
     float ring = smoothstep(uLoupe.z - 3.5, uLoupe.z - 1.5, d) * (1.0 - smoothstep(uLoupe.z - 0.5, uLoupe.z + 1.0, d));
     c = mix(c, vec3(0.0), ring * 0.9);
@@ -452,8 +454,10 @@ function makeFlood(canvas) {
 
 // ---------- The engine ----------
 
-export function createInk({ canvas, floodCanvas, reduce = false, fine = true, onLost }) {
-  const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: "high-performance" });
+export function createInk({ canvas, floodCanvas, reduce = false, fine = true, beforeFrame, onLost }) {
+  // On sharp (2x and up) screens the edges are already fine, so skip multisampling: it would cost the
+  // graphics chip four times the work on every frame of scrolling for no visible gain.
+  const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: (devicePixelRatio || 1) < 1.75, powerPreference: "high-performance" });
   if (!gl) return null;
   const flood = makeFlood(floodCanvas);
   if (!flood) return null;
@@ -732,6 +736,9 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
     for (const el of root.querySelectorAll("img[data-gl]")) {
       if (planes.some((p) => p.el === el)) continue;
       const kind = kinds[el.dataset.gl] ? el.dataset.gl : "card";
+      // On touch screens the page scrolls on its own thread and a picture drawn in WebGL trails it by a
+      // frame or two, so the small cards stay plain, perfectly still <img> tags there.
+      if (kind === "card" && !fine) continue;
       const src = abs(el.currentSrc || el.src);
       const pl = {
         el, kind, src,
@@ -741,7 +748,9 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
         r: null, bowX: 0, bowY: 0, hover: 0, zoom: 1, rx: 0, ry: 0, alpha: 1, hold: false, shown: false, enter: 0,
       };
       if (el.complete && el.naturalWidth) texture(src, el);
-      else el.addEventListener("load", () => texture(src, el), { once: true });
+      // (Before it loads, a picture with a srcset doesn't know yet which file it will pick, so ask again
+      // once it has: otherwise the biggest file would be fetched a second time just for WebGL.)
+      else el.addEventListener("load", () => { pl.src = abs(el.currentSrc || el.src); texture(pl.src, el); }, { once: true });
       if (pl.low) texture(pl.low);
       planes.push(pl);
     }
@@ -1144,6 +1153,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
     const dt = Math.min(0.033, Math.max(0.001, (t - last) / 1000));
     last = t;
     if (document.hidden) return;
+    // the smooth wheel scroll takes its step first, so everything below measures the page where it will be shown
+    if (beforeFrame) beforeFrame(t);
     if (resize()) dirty = true;
     const sy = scrollY;
     const shift = sy - lastScroll;
@@ -1279,7 +1290,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
     if (hi && hi.ok) return hi;
     const lo = pl.low && cache.get(pl.low);
     if (lo && lo.ok) return lo;
-    if (!hi) texture(pl.src, pl.el);
+    // (a picture still loading is left to its own load event, which knows which file the srcset chose)
+    if (!hi && pl.el.complete) { pl.src = abs(pl.el.currentSrc || pl.el.src); texture(pl.src, pl.el); }
     return null;
   };
 

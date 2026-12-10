@@ -133,6 +133,11 @@ asim turned down the Indigo look and four 3D design options as "not eye catching
   - Without WebGL (test with `?nogl` in the address), a plain black cover does the page changes, the shop is a grid, and the flights still run.
   - Reduced motion turns off the opening, the ink and the page-change effects.
   - If the scripts fail, the screen clears after 4 seconds, and after 10 seconds a "Reload" note shows.
+- **Smooth scrolling and pictures (December 2026):**
+  - The smooth mouse-wheel glide (`smooth` in `app.js`) eases by time, and while WebGL runs it takes its step inside `ink.js`'s frame (`beforeFrame`), so pictures drawn in WebGL never trail the words. Keep it that way: a separate loop puts them a frame behind.
+  - On touch screens the small cards stay plain `<img>` tags (no WebGL), because native touch scrolling runs ahead of WebGL.
+  - WebGL waits for each `<img>` to load and uses the file its srcset picked, so nothing downloads twice. Pictures are sampled with a small sharpening bias (`-0.6`), and multisampling is off on 2x screens.
+  - The opening's five pictures load only when the opening plays.
 - **Saved in the browser:** the basket (`kami-bag`), the shipping choice (`kami-ship`), wall or list (`kami-view`) and whether the opening played (`kami-edit`, this session only).
 - **Breakpoints:** 900 px, 720 px and 600 px (phones). Check all three.
 - **Preview:** `python3 tools/serve.py`, then http://localhost:8000/new/. The private Claude preview "KAMI ink prints" is a copy of `public/new/` with `products.json` and the `img/` pictures next to it, and `kami-base` set to `./`.

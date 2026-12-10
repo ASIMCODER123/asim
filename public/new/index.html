@@ -101,14 +101,20 @@ html[data-tone=ink]{background:#000;color:#fff}
 
 <!-- The opening: five fast cuts from the prints with a line from No. 07, Feel It -->
 <div id="edit" aria-hidden="true">
-  <figure data-shot="0"><img src="media/shot-eyes.webp" alt="" width="1600" height="998"><b>Different</b></figure>
-  <figure data-shot="1"><img src="media/shot-band.webp" alt="" width="1600" height="1005"><b>is something</b></figure>
-  <figure data-shot="2"><img src="media/shot-back.webp" alt="" width="1600" height="996"><b>you do</b></figure>
-  <figure data-shot="3"><img src="media/shot-hair.webp" alt="" width="1600" height="989"><b>before you</b></figure>
-  <figure data-shot="4"><img src="media/shot-crouch.webp" alt="" width="1600" height="996"><b>feel it</b></figure>
+  <figure data-shot="0"><img data-src="media/shot-eyes.webp" alt="" width="1600" height="998"><b>Different</b></figure>
+  <figure data-shot="1"><img data-src="media/shot-band.webp" alt="" width="1600" height="1005"><b>is something</b></figure>
+  <figure data-shot="2"><img data-src="media/shot-back.webp" alt="" width="1600" height="996"><b>you do</b></figure>
+  <figure data-shot="3"><img data-src="media/shot-hair.webp" alt="" width="1600" height="989"><b>before you</b></figure>
+  <figure data-shot="4"><img data-src="media/shot-crouch.webp" alt="" width="1600" height="996"><b>feel it</b></figure>
   <div class="edit-seal"><span lang="ja">紙</span><b>KAMI</b></div>
   <button class="edit-skip" type="button" tabindex="-1">Skip</button>
 </div>
+<script>
+  // The opening's pictures load only when the opening plays (the first visit of a session).
+  if (document.documentElement.classList.contains("edit")) {
+    document.querySelectorAll("#edit img[data-src]").forEach(function (im) { im.src = im.getAttribute("data-src"); });
+  }
+</script>
 
 <noscript><p class="nojs">This shop needs JavaScript to show the prints. Turn it on in your browser, then reload the page.</p></noscript>
 <script type="module" src="app.js"></script>
