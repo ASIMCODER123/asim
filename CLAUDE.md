@@ -6,8 +6,8 @@ An online store for asim's own manga and ink-style motivational quote prints. as
 
 - **The store isn't live yet.** The Vercel project `kami-posters` (team `kami-5687`) is paused on purpose. Don't deploy, unpause, link or publish anything until asim clearly says to go live.
 - **Stripe and Gelato keys go only in Vercel environment variables.** Never write them into code, files or chat. If asim pastes one, tell them to replace that key in Stripe or Gelato.
-- **Artwork:** only asim's own artwork goes on the site. Ask before using any paid image-generation tool.
-- **Prices:** one print size, 30 × 30 cm at A$35. Shipping is free in Australia and A$15 to the rest of the world. Change these only when asim asks.
+- **Artwork:** only asim's own artwork goes on the site. The current prints don't meet this yet: see "Artwork rights" under Before launch. Ask before using any paid image-generation tool.
+- **Prices:** one print size, 30 × 30 cm at A$35. Shipping is free in Australia and A$15 to the rest of the world, charged once per order however many prints are in it (Claude's default when the basket was added). Change these only when asim asks.
 
 ## Preview
 
@@ -42,8 +42,8 @@ The whole site, as plain static files with no framework. Only the HTML has a bui
 
 Vercel functions in plain Node, with no npm packages:
 
-- `checkout.js` starts a Stripe Checkout session.
-- `stripe-webhook.js` turns a paid `checkout.session.completed` event into a Gelato order.
+- `checkout.js` starts a Stripe Checkout session, for a basket (`{ items: [{ slug, qty }], ship }`, from the new site) or one print (`{ slug, ship }`, from "Buy now" and the old pages). An order holds up to 10 of each print and pays one shipping fee. The list of prints is saved with the payment as `metadata[items]`, like `feel-it:2,paid-a-price:1`.
+- `stripe-webhook.js` turns a paid `checkout.session.completed` event into one Gelato order, with an item for each print. It reads `metadata[items]`, or `metadata[slug]` from a checkout started before baskets existed.
 - `_shared.js` reads the catalog.
 
 ### Environment variables
@@ -66,12 +66,14 @@ These are set in Vercel only:
 
 ### Before launch
 
-- **Low-res posters:** these came from phone screenshots about 1170 px wide, with an "iwm10kami" watermark: `never-regret-trying`, `gods-plan`, `one-disciplined-day`, `taking-time`, `over-and-over` and `who-you-have-been`. They're fine on screen but soft at 30 cm. Replace them with asim's original files using `--replace`. Aim for 3543 px (300 dpi).
+- **Artwork rights (this blocks launch):** almost every print in the catalog is a panel from Takehiko Inoue's manga, nearly all from *Vagabond*, with asim's quote added (`another-day` is a cat drawing from an unknown source). The pictures asim uploaded in December 2026 (`IMG_5689.zip`) are Inoue's art too, from *Vagabond*, *Slam Dunk* and *Real*, so Claude didn't add them. Selling prints of someone else's art needs their written licence, and Stripe and Gelato both require the seller to hold the rights. Before going live, every print needs art that asim made, commissioned with written print rights, or that is in the public domain (for example Kuniyoshi, Hokusai or Yoshitoshi woodblock prints from the Met's Open Access or the Art Institute of Chicago's CC0 collection), with asim's quotes. The design, code and quotes don't depend on the pictures, so new art only means new catalog entries (`tools/add_poster.py`) and new crops in `public/new/media/`.
+- **Low-res posters:** these came from phone screenshots about 1170 px wide, with an "iwm10kami" watermark: `never-regret-trying`, `gods-plan`, `one-disciplined-day`, `taking-time`, `over-and-over` and `who-you-have-been`. They're fine on screen but soft at 30 cm. The December 2026 upload doesn't include them (see above). Any replacement art should be at least 3543 px (300 dpi).
 - **Hidden poster:** `another-day` stays hidden until there's a high-resolution file.
 - **Hero picture:** the home page opens with `make-them-different` because the `never-regret-trying` screenshot shows its watermark. Once asim's original is in, set `HERO` in `build_html.py` back (it also sets `og:image`), update the hero's alt text, label and "No." next to it, and put `never-regret-trying` first in the `"hero"` list.
 - **White strip:** `make-them-different` has a white strip about 5 mm deep along the bottom of its print file. On the home page sheet it reads as a slightly deeper paper edge at the bottom. Ask asim whether the print should be trimmed.
 - **About close-up:** `img/about-detail.webp` is a crop of the full-size `paid-a-price` print file.
-- **About text:** the About section (in `build_html.py`) is a stand-in until asim writes two or three sentences about themselves and the art.
+- **About text:** asim asked Claude for the best About line, and the new site's About page now opens with it: "Every KAMI print pairs Japanese ink art with one hard truth, so the push you need is on your wall before the excuses start." It's in `aboutHTML` in `public/new/app.js`; asim can change it. The old pages' About section (in `build_html.py`) is still a stand-in.
+- **Contact email:** the store has none yet. Until it does, the new site's shipping page asks buyers to send photos of damaged prints to @iwm10kami_ on Instagram. Add an email there, and to the footer, once asim has one for the store.
 
 ## Design: the "Indigo" look
 
@@ -100,7 +102,10 @@ asim turned down the Indigo look and four 3D design options as "not eye catching
 - **Idea:** a sheet of paper and a pool of wet sumi ink. The art smears under the pointer, ink floods the screen between pages, and the shop is a wall of prints you drag around. The top of `new/index.html`'s `<style>` sums it up in six lines.
 - **Colours:** paper `#efeeea`, white sheet `#fff`, ink `#000`, with `#4a4a46` and `#a9a9a3` for quieter text. One red, `#d7261e`, used only as a seal: the 紙 mark, the price stamp and the 済 on the thanks page.
 - **Type:** Anton for big headings (in capitals, like the lettering on the prints), Archivo 400 and 500 for text, and Yuji Boku for the two seal characters only.
-- **Pages:** one document with hash routes: home (`#home` or none), `#shop`, `#<slug>` for each print, `#about`, `#shipping`, `#thanks`, and a not-found page for anything else (hidden posters included).
+- **Pages:** one document with hash routes: home (`#home` or none), `#shop`, `#<slug>` for each print, `#basket`, `#about`, `#shipping`, `#thanks`, and a not-found page for anything else (hidden posters included).
+- **Basket:** each print page has "Add to basket" and "Buy now" (just that print). `#basket` lists the prints with − and + (up to 10 of each), the shipping choice, one shipping fee for the whole order and "Go to checkout". The header shows "Basket (n)" once something's in it, and the thanks page empties it.
+- **Print page extras:** "On your wall" is a drawing to scale of the print above a 75 cm sideboard (an SVG measured in centimetres, `roomHTML` in `app.js`). "More prints" shows the next three by No.
+- **Footer and Instagram:** the giant KAMI footer is on the home page only; other pages get a small one. @iwm10kami_ is linked in the footer, the menu and the About page.
 - **Files:**
   - `index.html`: the frame (header, footer, menu, the opening, the ink layers).
   - `style.css`: all styling.
@@ -111,20 +116,20 @@ asim turned down the Indigo look and four 3D design options as "not eye catching
 - **What moves:**
   - A short opening on the first visit of each session: five cuts with the line from No. 07, then the 紙 KAMI seal. Any click, key, scroll or touch skips it.
   - Page changes: ink floods out from the click, the next page's name shows, then the ink drains with drips. Clicking a print flies its picture in 3D onto the print's page.
-  - Home: the art smears under the pointer, and the row of prints slides sideways as you scroll (on wide screens with a mouse; arrows and swiping otherwise).
+  - Home: the art smears under the pointer. Below it, the 2nd to 4th prints in the `"hero"` list soak into the paper one at a time as you scroll, darkest ink first, while their line fills in word by word (`mountStory` in `app.js`). A sheet of every print follows.
   - Shop: a wall of all the prints you drag around, bending into a sphere while you drag. "List" switches to a plain list that previews each print beside the pointer. The choice is remembered.
   - Print page: the print hangs as a 3D sheet that leans toward the pointer, with a close-up loupe.
 - **Fallbacks:**
   - Without WebGL (test with `?nogl` in the address), a plain black cover does the page changes, the shop is a grid, and the flights still run.
   - Reduced motion turns off the opening, the ink and the page-change effects.
   - If the scripts fail, the screen clears after 4 seconds, and after 10 seconds a "Reload" note shows.
-- **Saved in the browser:** the shipping choice (`kami-ship`), wall or list (`kami-view`) and whether the opening played (`kami-edit`, this session only).
+- **Saved in the browser:** the basket (`kami-bag`), the shipping choice (`kami-ship`), wall or list (`kami-view`) and whether the opening played (`kami-edit`, this session only).
 - **Breakpoints:** 900 px, 720 px and 600 px (phones). Check all three.
 - **Preview:** `python3 tools/serve.py`, then http://localhost:8000/new/. The private Claude preview "KAMI ink prints" is a copy of `public/new/` with `products.json` and the `img/` pictures next to it, and `kami-base` set to `./`.
-- **Checks:** `tools/site_test.js` only covers the real pages. The new site was checked by hand in a browser: desktop, tablet, phone, touch, keyboard, reduced motion and no WebGL.
+- **Checks:** `tools/site_test.js` only covers the real pages. The new site was checked by hand in a browser: desktop, tablet, phone, touch, keyboard, reduced motion and no WebGL. `tools/api_test.js` covers its basket checkout.
 - **When asim says yes:**
   1. Make it the real site: move `public/new/` to the top of `public/` with `kami-base` set to `./`, and retire `build_html.py`, `styles.css`, `motion.js` and `sheet.js`.
-  2. Stripe sends buyers back to `thanks.html` and `poster.html#<slug>` (set in `api/checkout.js`). Keep those two as tiny pages that forward to `/#thanks` and `/#<slug>`, and make `404.html` forward to the not-found page.
+  2. Stripe sends buyers back to `thanks.html`, `poster.html#<slug>` and, from a basket, `/#basket` (set in `api/checkout.js`; `/#basket` only works once the new site is at the top). Keep `thanks.html` and `poster.html` as tiny pages that forward to `/#thanks` (which empties the basket) and `/#<slug>`, and make `404.html` forward to the not-found page.
   3. Redraw the share pictures (`img/<slug>-og.jpg`, made by `tools/share_images.js`) in the new look.
   4. Rewrite `tools/site_test.js` for the new pages, and rewrite this file's design sections to match.
 
@@ -132,6 +137,7 @@ asim turned down the Indigo look and four 3D design options as "not eye catching
 
 - **First time:** `cd tools && npm install && npx playwright install chromium`.
 - **Automatic checks:** with the preview running, `node tools/site_test.js http://localhost:8000` runs 61 checks. They cover the opening, the 3D sheet and its turns, the shop grid and leaning prints, the poster page, shipping choice, phones, reduced motion, no WebGL, a missing script and script errors. Run them after any design change.
+- **Payment code:** `node tools/api_test.js` runs 39 checks on `api/checkout.js` and `api/stripe-webhook.js` with made-up requests. It needs no keys, no network and no npm packages. Run it after any change in `api/`, or to prices and shipping in `products.json`.
 - **Screenshots:** `node tools/screenshots.js http://localhost:8000 shots home=index.html poster=poster.html#feel-it` saves desktop and phone screenshots to `shots/`.
 
 ## Going live (only when asim says so)

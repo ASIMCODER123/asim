@@ -20,6 +20,8 @@ const store = {
 };
 const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
 const say = (n) => WORDS[n] || String(n);
+const IG = { handle: "@iwm10kami_", url: "https://www.instagram.com/iwm10kami_/" };
+const igLink = (text, cls = "link") => `<a class="${cls}" href="${IG.url}" target="_blank" rel="noopener">${text}</a>`;
 
 window.__kami = true;
 
@@ -35,6 +37,89 @@ const price = () => cat.size.price;
 const money = (n) => (n ? `A$${n}` : "Free");
 const pic = (slug, small) => `${base}img/${slug}${small ? "-sm" : ""}.webp`;
 const zone = (id) => cat.shipping.find((z) => z.id === id);
+const prints = (n) => `${n} ${n === 1 ? "print" : "prints"}`;
+// "Free shipping in Australia, A$15 to the rest of the world, one fee per order."
+const shipSentence = () => {
+  const au = zone("au"), world = zone("world");
+  const parts = [au && `Free shipping in ${esc(au.label)}`, world && `${money(world.price)} to the rest of the world`].filter(Boolean);
+  return parts.length ? `${parts.join(", ")}, one fee per order.` : "";
+};
+
+// ---------- The basket, kept in this browser ----------
+// One shipping fee covers the whole order, so several prints cost the same to send as one.
+const MAX_QTY = 10;
+const bag = {
+  items() {
+    let v = [];
+    try { v = JSON.parse(store.get("kami-bag") || "[]"); } catch {}
+    if (!Array.isArray(v) || !bySlug) return [];
+    const seen = new Set();
+    return v
+      .filter((x) => x && bySlug.has(x.slug) && !seen.has(x.slug) && seen.add(x.slug))
+      .map((x) => ({ slug: x.slug, qty: clamp(Math.round(Number(x.qty)) || 1, 1, MAX_QTY) }));
+  },
+  save(list) { store.set("kami-bag", JSON.stringify(list)); paintBag(); },
+  qty(slug) { return bag.items().find((x) => x.slug === slug)?.qty || 0; },
+  add(slug) {
+    const list = bag.items();
+    const it = list.find((x) => x.slug === slug);
+    if (it) it.qty = Math.min(MAX_QTY, it.qty + 1);
+    else list.push({ slug, qty: 1 });
+    bag.save(list);
+  },
+  set(slug, qty) {
+    bag.save(bag.items().map((x) => (x.slug === slug ? { slug, qty: clamp(qty, 0, MAX_QTY) } : x)).filter((x) => x.qty > 0));
+  },
+  clear() { bag.save([]); },
+  count() { return bag.items().reduce((s, x) => s + x.qty, 0); },
+};
+// The "Basket" links in the header and the menu show only once something is in it.
+function paintBag(bump) {
+  const n = bag.count();
+  for (const a of $$("[data-bag]")) {
+    a.hidden = !n;
+    $("[data-bag-n]", a).textContent = String(n);
+    a.setAttribute("aria-label", `Basket, ${prints(n)}`);
+    if (bump && !reduce) { a.classList.remove("bump"); void a.offsetWidth; a.classList.add("bump"); }
+  }
+}
+
+const shipHTML = () => `<fieldset class="ship">
+  <legend>Ship to</legend>
+  <div class="opts">
+    ${cat.shipping.map((z) => `<label class="opt"><input type="radio" name="ship" value="${esc(z.id)}"><b>${esc(z.label)}</b><span>${z.price ? money(z.price) : "Free"}, ${esc(z.note)}</span></label>`).join("")}
+  </div>
+</fieldset>`;
+// Ticks the shipping choice this browser made last time (or the first one).
+function pickShip(el) {
+  const radios = $$('input[name="ship"]', el);
+  const saved = store.get("kami-ship");
+  const r = radios.find((x) => x.value === saved) || radios[0];
+  if (r) r.checked = true;
+  return () => zone($('input[name="ship"]:checked', el)?.value) || cat.shipping[0];
+}
+
+// Asks the server for a Stripe checkout page. Locally (and until payments are set up) there is no server,
+// so it answers with a short note instead.
+async function checkout(body) {
+  let text = "Checkout isn't switched on yet. It goes live once payments are set up.";
+  try {
+    const r = await fetch(base + "api/checkout", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const j = await r.json().catch(() => ({}));
+    if (r.ok && j.url) return { url: j.url };
+    if ([400, 502, 503].includes(r.status) && typeof j.error === "string") text = j.error;
+  } catch {}
+  return { text };
+}
+const setBusy = (btn, on) => {
+  if (on) btn.setAttribute("aria-busy", "true"); else btn.removeAttribute("aria-busy");
+  $("[data-idle]", btn).hidden = on;
+  $("[data-busy]", btn).hidden = !on;
+};
 
 async function load() {
   const r = await fetch(base + "products.json");
@@ -52,12 +137,31 @@ const cardHTML = (p) => `<li class="card"><a href="#${esc(p.slug)}" data-fly="${
   <span class="card-meta"><span class="card-t">${esc(p.title)}</span><span class="card-no num">No. ${esc(p.no)}</span></span>
 </a></li>`;
 
+// One word per span, so the words can fill with ink one after another as you scroll.
+const wordsHTML = (q) => q.replace(/\.$/, "").split(/\s+/).map((w, i) => `<span style="--i:${i}">${esc(w)}</span>`).join(" ");
+
+// A print up close on the home page: it holds the screen while its ink soaks into the sheet.
+// The first and third sit on black, the second on the paper.
+const sceneHTML = (p, i) => `<article class="scene${i % 2 ? "" : " scene-ink"}" data-slug="${esc(p.slug)}" aria-labelledby="sc-${i}">
+  <div class="scene-stage">
+    <a class="scene-art" href="#${esc(p.slug)}" data-fly="${esc(p.slug)}" tabindex="-1" aria-hidden="true"><img src="${pic(p.slug)}" alt="" width="1400" height="1400" loading="lazy" decoding="async"></a>
+    <div class="scene-text">
+      <p class="scene-no" id="sc-${i}">No. ${esc(p.no)}, ${esc(p.title)}</p>
+      <blockquote class="scene-q d"><p>${wordsHTML(p.quote)}</p></blockquote>
+      <div class="scene-foot"><a class="btn" href="#${esc(p.slug)}" data-fly="${esc(p.slug)}">See this print</a><span class="quiet num">${money(price())}, ${esc(cat.size.label)}</span></div>
+    </div>
+  </div>
+</article>`;
+
 function homeHTML() {
   const n = posters.length;
   const au = zone("au"), world = zone("world");
-  const line = bySlug.get("paid-a-price") || order[0];
-  const sheet = bySlug.get("afraid-to-live") || order[0];
   const hero = bySlug.get("make-them-different");
+  // the hero's print opens the page; the next three in the "hero" list get a screen each
+  const pool = order.filter((p) => p !== hero);
+  const story = pool.slice(0, 3);
+  const calm = bySlug.get("the-life-you-want");
+  const sheet = calm && !story.includes(calm) ? calm : pool[3] || order[0];
   const hint = finePointer ? "run your cursor through it" : "swipe across it";
   return `
 <section class="hero" data-wet>
@@ -70,28 +174,17 @@ function homeHTML() {
   <figure class="hero-art"><img src="media/hero-field.webp" srcset="media/hero-field-sm.webp 1200w, media/hero-field.webp 2400w" sizes="(max-width: 600px) 150vw, min(68vw, 124vh)" data-gl="art" data-fade="0.24,0,0,0" alt="A samurai crouched in a field of ink, from the print Make Them Different" width="2400" height="1779" fetchpriority="high" decoding="async"></figure>
 </section>
 
-<section class="reel" aria-labelledby="reel-t">
-  <div class="reel-pin">
-    <ol class="reel-track">
-      <li class="reel-head">
-        <h2 class="d" id="reel-t">${say(n)} prints</h2>
-        <p class="quiet">Each one ${esc(cat.size.label)} on 200 gsm matte paper, ${money(price())}. ${au ? `Free shipping in ${esc(au.label)}` : ""}${world ? `, ${money(world.price)} to the rest of the world` : ""}.</p>
-        <div class="reel-arrows">
-          <button type="button" data-dir="prev" aria-label="Previous prints"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg></button>
-          <button type="button" data-dir="next" aria-label="Next prints"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></button>
-        </div>
-      </li>
-      ${order.map(cardHTML).join("")}
-      <li class="reel-end"><p>That's all ${n}. Pick yours.</p><a class="btn" href="#shop">Open the shop</a></li>
-    </ol>
-  </div>
+<section class="story" aria-label="${say(story.length)} prints up close">
+  ${story.map(sceneHTML).join("")}
 </section>
 
-<section class="say" aria-label="A line from No. ${esc(line.no)}, ${esc(line.title)}">
-  <blockquote>
-    <p>${esc(line.quote.replace(/\.$/, ""))}</p>
-    <footer><a class="link" href="#${esc(line.slug)}">No. ${esc(line.no)}, ${esc(line.title)}</a></footer>
-  </blockquote>
+<section class="all" aria-labelledby="all-t">
+  <div class="all-head">
+    <h2 class="d" id="all-t">${say(n)} prints</h2>
+    <p class="quiet">Each one ${esc(cat.size.label)} on 200 gsm matte paper, ${money(price())}. ${shipSentence()}</p>
+  </div>
+  <ol class="all-list">${order.map(cardHTML).join("")}</ol>
+  <a class="btn" href="#shop">Open the shop</a>
 </section>
 
 <section class="made" aria-labelledby="made-t">
@@ -103,7 +196,7 @@ function homeHTML() {
       <div><dt>Paper</dt><dd>200 gsm matte, with a soft, non-reflective finish</dd></div>
       <div><dt>Frame</dt><dd>Sent unframed. Fits a standard ${esc(cat.size.label)} frame</dd></div>
       <div><dt>Made</dt><dd>After you order, by a print partner close to you</dd></div>
-      <div><dt>Shipping</dt><dd>${au ? `Free in ${esc(au.label)}, ${esc(au.note)}.` : ""} ${world ? `${money(world.price)} to the rest of the world, ${esc(world.note)}.` : ""}</dd></div>
+      <div><dt>Shipping</dt><dd>${au ? `Free in ${esc(au.label)}, ${esc(au.note)}.` : ""} ${world ? `${money(world.price)} to the rest of the world, ${esc(world.note)}.` : ""} One fee per order, however many prints.</dd></div>
     </dl>
     <a class="btn" href="#shop">Pick your print</a>
   </div>
@@ -137,9 +230,42 @@ function shopHTML() {
 </section>`;
 }
 
+// The print on a wall, drawn to scale in centimetres: viewBox units are cm, y = 0 is 150 cm above the floor.
+// The sideboard is 75 cm high and the print hangs 25 cm above it. Things on the sideboard sit in front of
+// the wall, so they shift a little against it as the pointer moves (.room-near).
+const roomHTML = (p) => `<section class="room" aria-labelledby="room-t">
+  <div class="room-head">
+    <h2 class="d" id="room-t">On your wall</h2>
+    <p>Drawn to scale: ${esc(cat.size.label)}, hung above a sideboard 75 cm high.</p>
+  </div>
+  <figure class="room-view" data-room>
+    <svg class="room-svg" viewBox="-80 0 160 90" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Line drawing of ${esc(p.title)} hung on a wall above a sideboard with a lamp, two books and a vase of blossom, to scale">
+      <g class="room-far">
+        <rect x="-13.6" y="21.4" width="30" height="30" fill="#000" opacity=".1"/>
+        <rect x="-15.2" y="19.8" width="30.4" height="30.4" fill="#fff"/>
+        <image href="${pic(p.slug, true)}" x="-15" y="20" width="30" height="30" preserveAspectRatio="xMidYMid slice"/>
+        <path class="l dim" d="M-18.5 20H-20.5M-19.5 20V50M-18.5 50H-20.5"/>
+      </g>
+      <g class="room-near">
+        <rect x="-61" y="74.6" width="122" height="2.6" fill="#000"/>
+        <path class="l" d="M-59 77.2V92M59 77.2V92M-20 77.2V92M20 77.2V92M-23.5 80.5v5M16.5 80.5v5M23.5 80.5v5"/>
+        <path fill="#000" d="M-41 74.6C-43.6 70.6-43 65-39 61.6H-35C-31 65-30.4 70.6-33 74.6Z"/>
+        <path class="l" d="M-37 61.6V52"/>
+        <path class="l s" d="M-42.5 37.5H-31.5L-28 52H-46Z"/>
+        <path class="l s" d="M6 74.6V71.4H27V74.6ZM8.5 71.4V68.9H25V71.4Z"/>
+        <ellipse cx="17" cy="67.6" rx="3" ry="1.3" fill="#000"/>
+        <path fill="#000" d="M31.2 74.6C29.6 69 30.2 61.8 33.6 58.2V53.4H36.4V58.2C39.8 61.8 40.4 69 38.8 74.6Z"/>
+        <path class="l t" d="M35 53.4C34.2 46 31.8 39.5 26.5 33.6M32.2 43.2C35.6 39.6 39.6 37.6 44 36.8M28.6 36C27.4 32.4 27.2 29.4 28 26.4M39.4 38.2C40.8 35 42.8 32.8 45.4 31.6"/>
+        <g fill="#000"><circle cx="26.5" cy="33.6" r=".9"/><circle cx="28" cy="26.4" r=".8"/><circle cx="44" cy="36.8" r=".9"/><circle cx="45.4" cy="31.6" r=".75"/><circle cx="30.2" cy="38.6" r=".6"/><circle cx="41.6" cy="34.4" r=".6"/></g>
+      </g>
+    </svg>
+    <figcaption class="room-dim num">${esc(cat.size.label)}</figcaption>
+  </figure>
+</section>`;
+
 function printHTML(p) {
   const n = posters.length, i = posters.indexOf(p);
-  const next = posters[(i + 1) % n], prev = posters[(i - 1 + n) % n];
+  const more = [...new Set([1, 2, 3].map((k) => posters[(i + k) % n]))].filter((q) => q !== p);
   const tip = finePointer ? "Point at the print to see the ink up close" : "";
   return `
 <article class="print">
@@ -153,29 +279,55 @@ function printHTML(p) {
     <p class="print-q">${esc(p.quote)}</p>
     <div class="buy">
       <div class="buy-row"><p class="size">${esc(cat.size.label)}<span>${esc(cat.size.note)}</span></p><span class="stamp num">${money(price())}</span></div>
-      <fieldset class="ship">
-        <legend>Ship to</legend>
-        <div class="opts">
-          ${cat.shipping.map((z) => `<label class="opt"><input type="radio" name="ship" value="${esc(z.id)}"><b>${esc(z.label)}</b><span>${z.price ? money(z.price) : "Free"}, ${esc(z.note)}</span></label>`).join("")}
-        </div>
-      </fieldset>
+      ${shipHTML()}
       <p class="total"><span data-total-note></span><span class="num" data-total></span></p>
-      <button class="btn buy-btn" type="button" data-buy><span data-idle>Buy for&nbsp;<span class="num" data-total-btn></span></span><span data-busy hidden>Opening checkout</span></button>
+      <div class="buy-btns">
+        <button class="btn buy-btn" type="button" data-add>Add to basket</button>
+        <button class="btn btn-line buy-btn" type="button" data-buy><span data-idle>Buy now</span><span data-busy hidden>Opening checkout</span></button>
+      </div>
       <p class="msg" role="status" data-msg></p>
     </div>
     <ul class="notes">
       <li>200 gsm matte paper, sent unframed</li>
       <li>Fits a standard ${esc(cat.size.label)} frame</li>
       <li>Made when you order it, close to where you live</li>
+      <li>One shipping fee per order, however many prints</li>
       <li>Arrived damaged? We'll send a new one</li>
     </ul>
   </div>
 </article>
-<nav class="next" aria-label="More prints" data-arrive>
-  <a class="next-a" href="#${esc(next.slug)}" data-fly="${esc(next.slug)}"><span class="next-l">Next print, No. ${esc(next.no)}</span><span class="next-t d">${esc(next.title)}</span><span class="next-img"><img src="${pic(next.slug, true)}" data-gl="card" alt="" width="700" height="700" loading="lazy" decoding="async"></span></a>
-  <a class="prev-a link" href="#${esc(prev.slug)}">Previous: ${esc(prev.title)}</a>
+${roomHTML(p)}
+<nav class="more" aria-labelledby="more-t">
+  <div class="more-head"><h2 class="d" id="more-t">More prints</h2><a class="link" href="#shop">See all ${n}</a></div>
+  <ol class="more-list">${more.map(cardHTML).join("")}</ol>
 </nav>`;
 }
+
+function basketHTML() {
+  return `
+<section class="bag-page">
+  <h1 class="d" tabindex="-1">Your basket</h1>
+  <div class="bag-box"></div>
+</section>`;
+}
+
+const bagItemHTML = (p, qty) => `<li class="bag-item" data-slug="${esc(p.slug)}">
+  <a class="bag-img" href="#${esc(p.slug)}" data-fly="${esc(p.slug)}" tabindex="-1" aria-hidden="true"><img src="${pic(p.slug, true)}" alt="" width="700" height="700" loading="lazy" decoding="async"></a>
+  <div class="bag-info">
+    <p class="bag-no">No. ${esc(p.no)}</p>
+    <a class="bag-t d" href="#${esc(p.slug)}" data-fly="${esc(p.slug)}">${esc(p.title)}</a>
+    <p class="bag-size">${esc(cat.size.label)}, ${money(price())} each</p>
+    <div class="bag-ctl">
+      <div class="qty" role="group" aria-label="How many ${esc(p.title)} prints">
+        <button type="button" data-step="-1" aria-label="One fewer"${qty <= 1 ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+        <output class="num" aria-live="polite">${qty}</output>
+        <button type="button" data-step="1" aria-label="One more"${qty >= MAX_QTY ? " disabled" : ""}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg></button>
+      </div>
+      <button type="button" class="bag-x" data-remove>Remove</button>
+    </div>
+  </div>
+  <p class="bag-p num" data-line>${money(price() * qty)}</p>
+</li>`;
 
 function aboutHTML() {
   const walker = bySlug.get("paid-a-price");
@@ -183,7 +335,10 @@ function aboutHTML() {
   return `
 <section class="about-open">
   <h1 class="d" tabindex="-1">KAMI is the Japanese word for paper</h1>
-  <p class="lead">Each print pairs Japanese ink art with one line worth reading on the mornings you'd rather not.</p>
+  <div class="about-lead">
+    <p class="lead">Every KAMI print pairs Japanese ink art with one hard truth, so the push you need is on your wall before the excuses start.</p>
+    <p class="about-ig">${igLink(`Follow ${IG.handle} on Instagram`)}</p>
+  </div>
 </section>
 <figure class="about-art" data-wet>
   <div class="frame"><img src="media/about-walker.webp" data-gl="art" data-fade="0.14,0.06,0.03,0.1" alt="A samurai with his back turned, standing on a rock, from the print Paid a Price" width="2000" height="2061" loading="lazy" decoding="async"></div>
@@ -213,7 +368,8 @@ function shippingHTML() {
     ["How long will my print take?", "Prints are usually made within 2 to 3 business days of your order. Most arrive within 5 to 8 business days in Australia and 5 to 12 business days elsewhere. You'll get a tracking link by email once it ships."],
     ["Where do you ship?", "Australia, the US, the UK, Canada, New Zealand, most of Europe and much of Asia. Your print is made in or near your country, so it doesn't fly halfway around the world. Shipping is free in Australia and A$15 everywhere else."],
     ["What size and paper are the prints?", "Every print is 30 × 30 cm (12 × 12 in) on 200 gsm matte paper with a soft, non-reflective finish. Prints come unframed and fit a standard 30 × 30 cm square frame."],
-    ["What if it arrives damaged?", "Email a photo within 14 days of delivery and we'll print and send a new one at no cost. Because every print is made to order, we can't take returns for a change of mind."],
+    ["Can I order more than one print?", "Yes. Add as many as you like to your basket and pay one shipping fee for the whole order: free in Australia, A$15 everywhere else. Each print may come in its own tube."],
+    ["What if it arrives damaged?", `Send a photo to ${IG.handle} on Instagram within 14 days of delivery and we'll print and send a new one at no cost. Because every print is made to order, we can't take returns for a change of mind.`],
   ];
   return `
 <section class="ship-page">
@@ -254,48 +410,127 @@ function listen() {
   return { on, off: () => offs.forEach((f) => f()) };
 }
 
+// The soak: a small grey map of a print, darkest ink lowest, roughened with two layers of noise.
+// It lies over the print in white (mix-blend-mode: lighten), and a CSS threshold on it (brightness, then a
+// steep contrast) decides how far the ink has soaked in: the black strokes and the lettering come first,
+// then the greys, in blots like ink running into paper. Plain 2D canvas, so it works without WebGL too.
+const soakMaps = new Map();
+function soakMap(slug) {
+  if (soakMaps.has(slug)) return soakMaps.get(slug);
+  const job = new Promise((res) => {
+    const im = new Image();
+    im.decoding = "async";
+    im.onload = () => {
+      try {
+        const S = 400;
+        const c = doc.createElement("canvas");
+        c.width = c.height = S;
+        const x = c.getContext("2d", { willReadFrequently: true });
+        x.drawImage(im, 0, 0, S, S);
+        const d = x.getImageData(0, 0, S, S), px = d.data;
+        let seed = 11;
+        const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+        const grid = (g) => Float32Array.from({ length: (g + 1) * (g + 1) }, rnd);
+        const A = 9, B = 40, ga = grid(A), gb = grid(B);
+        const noise = (g, n, u, v) => {
+          const fx = u * n, fy = v * n, ix = Math.min(n - 1, fx | 0), iy = Math.min(n - 1, fy | 0);
+          const tx = fx - ix, ty = fy - iy, sx = tx * tx * (3 - 2 * tx), sy = ty * ty * (3 - 2 * ty);
+          const i = iy * (n + 1) + ix;
+          const a = g[i], b = g[i + 1], cc = g[i + n + 1], dd = g[i + n + 2];
+          return a + (b - a) * sx + (cc - a) * sy + (a - b - cc + dd) * sx * sy;
+        };
+        for (let yy = 0; yy < S; yy++) {
+          for (let xx = 0; xx < S; xx++) {
+            const k = (yy * S + xx) * 4;
+            const lum = (px[k] * 0.3 + px[k + 1] * 0.59 + px[k + 2] * 0.11) / 255;
+            const n = noise(ga, A, xx / S, yy / S) * 0.6 + noise(gb, B, xx / S, yy / S) * 0.4;
+            const v = Math.round((0.05 + 0.95 * (lum * 0.7 + n * 0.3)) * 255);
+            px[k] = px[k + 1] = px[k + 2] = v;
+            px[k + 3] = 255;
+          }
+        }
+        x.putImageData(d, 0, 0);
+        res(c);
+      } catch { res(null); }
+    };
+    im.onerror = () => res(null);
+    im.src = pic(slug, true);
+  });
+  soakMaps.set(slug, job);
+  return job;
+}
+
+// Sets a quote as big as it can go and still fit the space it has. (It measures the lines themselves:
+// Anton's tall letters reach past a line height of .9, so the box's own scroll height always overflows.)
+function fitQuote(q) {
+  const lines = q.firstElementChild;
+  let fs = Math.min(132, innerWidth * (innerWidth > 720 ? 0.072 : 0.14));
+  q.style.fontSize = `${fs}px`;
+  for (let i = 0; i < 18 && fs > 26 && lines.offsetHeight > q.clientHeight + 1; i++) {
+    fs = Math.max(26, fs * 0.92);
+    q.style.fontSize = `${fs.toFixed(1)}px`;
+  }
+}
+
+function mountStory(el, on) {
+  const scenes = $$(".scene", el).map((s) => ({
+    s, q: $(".scene-q", s), art: $(".scene-art", s), slug: s.dataset.slug, n: $$(".scene-q span", s).length, cv: null, p: -1,
+  }));
+  if (!scenes.length) return;
+  let raf = 0;
+  const fit = () => scenes.forEach((sc) => fitQuote(sc.q));
+  // How far each scene has got: 0 once its blank sheet is half way up the screen, 1 most of the way
+  // through its pinned stretch. The ink finishes while the stage holds still.
+  const update = () => {
+    raf = 0;
+    const vh = innerHeight;
+    for (const sc of scenes) {
+      const r = sc.s.getBoundingClientRect();
+      const span = vh * 0.5 + Math.max(0, r.height - vh) * 0.7;
+      const p = clamp((vh * 0.5 - r.top) / span, 0, 1);
+      if (Math.abs(p - sc.p) < 0.0004) continue;
+      sc.p = p;
+      sc.s.style.setProperty("--q", (clamp((p - 0.12) / 0.6, 0, 1) * (sc.n + 1)).toFixed(2));
+      sc.s.style.setProperty("--f", clamp((p - 0.66) / 0.2, 0, 1).toFixed(3));
+      if (sc.cv) {
+        const s = clamp(p / 0.8, 0, 1);
+        if (s >= 0.999) sc.cv.style.visibility = "hidden";
+        else {
+          sc.cv.style.visibility = "";
+          sc.cv.style.filter = `brightness(${(0.5 / (0.02 + s * 1.06)).toFixed(3)}) contrast(14)`;
+        }
+      }
+    }
+  };
+  const tick = () => { if (!raf) raf = requestAnimationFrame(update); };
+  on(window, "resize", () => { fit(); tick(); });
+  fit();
+  if (doc.fonts) doc.fonts.ready.then(() => { if (el.isConnected) fit(); });
+  if (reduce) return;
+  for (const sc of scenes) {
+    if (ink) ink.texture(pic(sc.slug, true));
+    soakMap(sc.slug).then((map) => {
+      if (!map || !sc.s.isConnected) return;
+      const c = doc.createElement("canvas");
+      c.width = map.width;
+      c.height = map.height;
+      c.getContext("2d").drawImage(map, 0, 0);
+      c.setAttribute("aria-hidden", "true");
+      sc.art.appendChild(c);
+      sc.cv = c;
+      sc.p = -1;
+      tick();
+    });
+  }
+  on(window, "scroll", tick, { passive: true });
+  update();
+  return () => cancelAnimationFrame(raf);
+}
+
 function mountHome(el) {
   const { on, off } = listen();
-  const reel = $(".reel", el), track = $(".reel-track", el);
-  let max = 0;
-  const pinnable = () => finePointer && !reduce && innerWidth > 900;
-  const update = () => {
-    if (!reel.classList.contains("pinned")) return;
-    const r = reel.getBoundingClientRect();
-    const total = reel.offsetHeight - innerHeight;
-    const p = total > 0 ? clamp(-r.top / total, 0, 1) : 0;
-    track.style.transform = `translate3d(${(-p * max).toFixed(1)}px,0,0)`;
-  };
-  const measure = () => {
-    const pin = pinnable();
-    reel.classList.toggle("pinned", pin);
-    if (!pin) { track.style.transform = ""; reel.style.removeProperty("--reel-h"); return; }
-    const last = track.lastElementChild;
-    const pad = parseFloat(getComputedStyle(track).paddingLeft) || 0;
-    max = Math.max(0, last.offsetLeft + last.offsetWidth + pad - innerWidth);
-    reel.style.setProperty("--reel-h", `${Math.round(innerHeight + max)}px`);
-    update();
-  };
-  on(window, "scroll", update, { passive: true });
-  on(window, "resize", measure);
-  measure();
-  // Keyboard inside the pinned row: scroll the page so the focused card slides into view.
-  on(track, "focusin", (e) => {
-    if (!reel.classList.contains("pinned")) return;
-    const item = e.target.closest("li");
-    if (!item || !max) return;
-    const p = clamp((item.offsetLeft - innerWidth * 0.3) / max, 0, 1);
-    smooth.jump(reel.getBoundingClientRect().top + scrollY + p * (reel.offsetHeight - innerHeight));
-  });
-  // The swipe row (phones, reduced motion): arrow buttons and arrow keys.
-  const nudge = (dir) => track.scrollBy({ left: dir * track.clientWidth * 0.8, behavior: reduce ? "auto" : "smooth" });
-  for (const b of $$(".reel-arrows button", el)) on(b, "click", () => nudge(b.dataset.dir === "next" ? 1 : -1));
-  on(track, "keydown", (e) => {
-    if (reel.classList.contains("pinned")) return;
-    if (e.key === "ArrowRight") { e.preventDefault(); nudge(1); }
-    if (e.key === "ArrowLeft") { e.preventDefault(); nudge(-1); }
-  });
-  return off;
+  const stop = mountStory(el, on);
+  return () => { off(); if (stop) stop(); };
 }
 
 function mountShop(el) {
@@ -362,45 +597,145 @@ function mountShop(el) {
 
 function mountPrint(el, p) {
   const { on, off } = listen();
-  const radios = $$('input[name="ship"]', el);
-  const saved = store.get("kami-ship");
-  (radios.find((r) => r.value === saved) || radios[0]).checked = true;
-  const chosen = () => zone(radios.find((r) => r.checked)?.value) || cat.shipping[0];
-  const total = $("[data-total]", el), note = $("[data-total-note]", el), btnTotal = $("[data-total-btn]", el);
-  const msg = $("[data-msg]", el), buy = $("[data-buy]", el), idle = $("[data-idle]", el), busyEl = $("[data-busy]", el);
+  const chosen = pickShip(el);
+  const total = $("[data-total]", el), note = $("[data-total-note]", el);
+  const msg = $("[data-msg]", el), buy = $("[data-buy]", el), add = $("[data-add]", el);
   const sync = () => {
     const z = chosen();
     total.textContent = `A$${price() + z.price}`;
     note.textContent = z.price ? `${money(price())} print + ${money(z.price)} shipping` : `${money(price())} print, free shipping`;
-    btnTotal.textContent = `A$${price() + z.price}`;
   };
-  for (const r of radios) on(r, "change", () => { store.set("kami-ship", r.value); sync(); msg.classList.remove("show"); });
+  for (const r of $$('input[name="ship"]', el)) on(r, "change", () => { store.set("kami-ship", r.value); sync(); msg.classList.remove("show"); });
   sync();
+
+  on(add, "click", () => {
+    const had = bag.qty(p.slug);
+    bag.add(p.slug);
+    const q = bag.qty(p.slug);
+    const said = q === had ? `That's ${MAX_QTY} of this print, the most one order can take.` : q > 1 ? `Added. You have ${q} of this print in your basket.` : "Added to your basket.";
+    msg.innerHTML = `${esc(said)} <a class="link" href="#basket">View basket (${prints(bag.count())})</a>`;
+    msg.classList.add("show");
+    paintBag(true);
+  });
+
   let busy = false;
-  const ready = () => { busy = false; buy.removeAttribute("aria-busy"); idle.hidden = false; busyEl.hidden = true; };
   on(buy, "click", async () => {
     if (busy) return;
     busy = true;
-    buy.setAttribute("aria-busy", "true");
-    idle.hidden = true; busyEl.hidden = false;
+    setBusy(buy, true);
     msg.classList.remove("show");
-    let text = "Checkout isn't switched on yet. It goes live once payments are set up.";
-    try {
-      const r = await fetch(base + "api/checkout", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ slug: p.slug, ship: chosen().id }),
-      });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok && j.url) { location.href = j.url; return; }
-      if ([400, 502, 503].includes(r.status) && typeof j.error === "string") text = j.error;
-    } catch {}
-    msg.textContent = text;
+    const res = await checkout({ slug: p.slug, ship: chosen().id });
+    if (res.url) { location.href = res.url; return; }
+    msg.textContent = res.text;
     msg.classList.add("show");
-    ready();
+    busy = false;
+    setBusy(buy, false);
   });
   // Coming back from Stripe with the back button: the button should be ready again.
-  on(window, "pageshow", (e) => e.persisted && ready());
+  on(window, "pageshow", (e) => { if (e.persisted) { busy = false; setBusy(buy, false); } });
+
+  // On the wall: the things on the sideboard stand in front of the wall, so they shift a little as you move.
+  const room = $("[data-room]", el), near = room && $(".room-near", room);
+  if (near && finePointer && !reduce) {
+    on(room, "pointermove", (e) => {
+      const r = room.getBoundingClientRect();
+      const x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      near.style.transform = `translate(${(-x * 2.6).toFixed(2)}px, ${(-y * 0.9).toFixed(2)}px)`;
+    });
+    on(room, "pointerleave", () => { near.style.transform = ""; });
+  }
+  return off;
+}
+
+function mountBasket(el) {
+  const { on, off } = listen();
+  const box = $(".bag-box", el), h1 = $("h1", el);
+  let chosen = () => cat.shipping[0];
+  let busy = false;
+  const put = (sel, v) => { const e = $(sel, box); if (e) e.textContent = v; };
+  const totals = () => {
+    const count = bag.count(), sub = count * price(), z = chosen();
+    put("[data-sub-l]", `Prints (${count})`);
+    put("[data-sub]", `A$${sub}`);
+    put("[data-fee]", z.price ? money(z.price) : "Free");
+    put("[data-sum]", `A$${sub + z.price}`);
+  };
+  const draw = () => {
+    const items = bag.items();
+    if (!items.length) {
+      box.innerHTML = `<div class="bag-empty"><p class="lead">Your basket is empty. Every print is ${esc(cat.size.label)} and ${money(price())}.</p><a class="btn" href="#shop">See the prints</a></div>`;
+      return;
+    }
+    box.innerHTML = `<div class="bag-grid">
+  <ol class="bag-list">${items.map((it) => bagItemHTML(bySlug.get(it.slug), it.qty)).join("")}</ol>
+  <aside class="bag-sum" aria-label="Order summary">
+    ${shipHTML()}
+    <dl class="sum">
+      <div><dt data-sub-l></dt><dd class="num" data-sub></dd></div>
+      <div><dt>Shipping</dt><dd class="num" data-fee></dd></div>
+      <div class="sum-total"><dt>Total</dt><dd class="num" data-sum></dd></div>
+    </dl>
+    <p class="sum-note">One shipping fee for the whole order, however many prints.</p>
+    <button class="btn buy-btn" type="button" data-buy><span data-idle>Go to checkout</span><span data-busy hidden>Opening checkout</span></button>
+    <p class="msg" role="status" data-msg></p>
+  </aside>
+</div>`;
+    chosen = pickShip(box);
+    totals();
+  };
+  const hideMsg = () => { const m = $("[data-msg]", box); if (m) m.classList.remove("show"); };
+
+  on(box, "change", (e) => {
+    if (e.target.name !== "ship") return;
+    store.set("kami-ship", e.target.value);
+    totals();
+    hideMsg();
+  });
+  on(box, "click", async (e) => {
+    const li = e.target.closest(".bag-item");
+    const step = e.target.closest("[data-step]");
+    if (step && li) {
+      const q = clamp(bag.qty(li.dataset.slug) + Number(step.dataset.step), 1, MAX_QTY);
+      bag.set(li.dataset.slug, q);
+      $("output", li).textContent = String(q);
+      $("[data-line]", li).textContent = money(q * price());
+      $('[data-step="-1"]', li).disabled = q <= 1;
+      $('[data-step="1"]', li).disabled = q >= MAX_QTY;
+      if (step.disabled) $("[data-step]:not(:disabled)", li)?.focus();
+      totals();
+      hideMsg();
+      return;
+    }
+    if (e.target.closest("[data-remove]") && li) {
+      bag.set(li.dataset.slug, 0);
+      const next = li.nextElementSibling || li.previousElementSibling;
+      li.remove();
+      if (!bag.count()) { draw(); h1.focus(); return; }
+      totals();
+      hideMsg();
+      ($("[data-remove]", next) || h1).focus();
+      return;
+    }
+    const buy = e.target.closest("[data-buy]");
+    if (!buy || busy) return;
+    busy = true;
+    setBusy(buy, true);
+    hideMsg();
+    const res = await checkout({ items: bag.items().map(({ slug, qty }) => ({ slug, qty })), ship: chosen().id });
+    if (res.url) { location.href = res.url; return; }
+    const m = $("[data-msg]", box);
+    m.textContent = res.text;
+    m.classList.add("show");
+    busy = false;
+    setBusy(buy, false);
+  });
+  on(window, "pageshow", (e) => {
+    if (!e.persisted) return;
+    busy = false;
+    const b = $("[data-buy]", box);
+    if (b) setBusy(b, false);
+  });
+  draw();
   return off;
 }
 
@@ -408,7 +743,7 @@ function mountPrint(el, p) {
 function parse() {
   const h = decodeURIComponent(location.hash.slice(1));
   if (!h || h === "home") return { key: "home", name: "home" };
-  if (["shop", "about", "shipping", "thanks"].includes(h)) return { key: h, name: h };
+  if (["shop", "about", "shipping", "thanks", "basket"].includes(h)) return { key: h, name: h };
   if (bySlug.has(h)) return { key: h, name: "print", poster: bySlug.get(h) };
   return { key: "missing", name: "missing" };
 }
@@ -420,7 +755,9 @@ function pageFor(r) {
     case "print": return { tone: "paper", title: `${r.poster.title} | KAMI`, label: r.poster.title, html: printHTML(r.poster), mount: (el) => mountPrint(el, r.poster) };
     case "about": return { tone: "paper", title: "About | KAMI", label: "About", html: aboutHTML() };
     case "shipping": return { tone: "paper", title: "Shipping and returns | KAMI", label: "Shipping", html: shippingHTML() };
-    case "thanks": return { tone: "paper", title: "Thank you | KAMI", label: "Thank you", html: thanksHTML() };
+    case "basket": return { tone: "paper", title: "Your basket | KAMI", label: "Basket", html: basketHTML(), mount: mountBasket };
+    // Stripe sends buyers here once they have paid, so the basket starts empty again.
+    case "thanks": return { tone: "paper", title: "Thank you | KAMI", label: "Thank you", html: thanksHTML(), mount: () => { bag.clear(); } };
     default: return { tone: "ink", title: "Page not found | KAMI", label: "Not found", html: missingHTML() };
   }
 }
@@ -514,6 +851,8 @@ async function flyTo(r) {
   const f = flight;
   const old = view.firstElementChild;
   const h = ink ? ink.fly.start(f.rect, f.src) : null;
+  // with WebGL on but the picture not loaded as a texture yet, ink is the cleaner way over
+  if (ink && !h) return floodTo(r);
   const clone = h ? null : domFlyStart(f);
   if (!h && !clone) return floodTo(r);
   old.classList.add("leaving");
@@ -691,11 +1030,13 @@ function flightFor(a) {
     if (ri && ri.offsetParent) return { slug, rect: ri.getBoundingClientRect(), src: ri.currentSrc || ri.src };
     return null;
   }
-  const im = $("img", a);
+  // a print up close on the home page flies from its big sheet, whichever of its links was clicked
+  const scene = a.closest(".scene");
+  const im = scene ? $(".scene-art img", scene) : $("img", a);
   if (!im) return null;
   const r = im.getBoundingClientRect();
   if (r.width < 4 || r.bottom < 0 || r.top > innerHeight) return null;
-  return { slug, rect: r, src: im.currentSrc || im.src };
+  return { slug, rect: r, src: scene ? src : im.currentSrc || im.src };
 }
 doc.addEventListener("click", (e) => {
   const a = e.target.closest("a");
@@ -770,6 +1111,13 @@ async function boot() {
     }
   }
   if (ink) root.classList.add("gl");
+  paintBag();
+  // A basket changed in another tab of this shop shows here too.
+  addEventListener("storage", (e) => {
+    if (e.key !== "kami-bag") return;
+    paintBag();
+    if (here && here.name === "basket" && !busy) swap(parse());
+  });
   addEventListener("hashchange", navigate);
   navigate();
 }

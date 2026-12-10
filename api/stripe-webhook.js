@@ -1,5 +1,5 @@
 const crypto = require("crypto");
-const { catalog, findPoster, siteUrl, readRaw } = require("./_shared");
+const { catalog, siteUrl, readRaw } = require("./_shared");
 
 const PRINT_DIR = "/print/327963e66b2dab89";
 
@@ -14,6 +14,21 @@ function verify(raw, header, secret) {
   return sigs.some((s) => s.length === expected.length && crypto.timingSafeEqual(Buffer.from(s), Buffer.from(expected)));
 }
 
+// What to print: "slug:qty,slug:qty" from checkout.js, or one print (metadata.slug) from a checkout
+// started before baskets existed. A print hidden since the order was paid still gets printed.
+function orderLines(meta) {
+  const list = meta && typeof meta.items === "string" ? meta.items : meta && meta.slug ? `${meta.slug}:1` : "";
+  const lines = [];
+  for (const part of list.split(",").filter(Boolean)) {
+    const [slug, q] = part.split(":");
+    const poster = catalog.posters.find((p) => p.slug === slug);
+    const qty = Number(q);
+    if (!poster || !Number.isInteger(qty) || qty < 1 || qty > 10) return null;
+    lines.push({ poster, qty });
+  }
+  return lines.length ? lines : null;
+}
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") return res.status(405).end();
   const raw = (await readRaw(req)).toString("utf8");
@@ -25,9 +40,8 @@ module.exports = async (req, res) => {
 
   const s = event.data.object;
   if (s.payment_status !== "paid") return res.status(200).json({ ignored: "unpaid" });
-  const poster = findPoster(s.metadata && s.metadata.slug);
-  const item = poster ? { poster, size: catalog.size } : null;
-  if (!item) {
+  const lines = orderLines(s.metadata);
+  if (!lines) {
     console.error("order with unknown item", s.id, s.metadata);
     return res.status(200).json({ error: "unknown item" });
   }
@@ -46,12 +60,12 @@ module.exports = async (req, res) => {
     orderReferenceId: s.id,
     customerReferenceId: (s.customer_details && s.customer_details.email) || s.id,
     currency: "AUD",
-    items: [{
-      itemReferenceId: `${s.id}-1`,
-      productUid: item.size.gelatoUid,
-      files: [{ type: "default", url: `${siteUrl(req)}${PRINT_DIR}/${item.poster.slug}.jpg` }],
-      quantity: 1,
-    }],
+    items: lines.map(({ poster, qty }, i) => ({
+      itemReferenceId: `${s.id}-${i + 1}`,
+      productUid: catalog.size.gelatoUid,
+      files: [{ type: "default", url: `${siteUrl(req)}${PRINT_DIR}/${poster.slug}.jpg` }],
+      quantity: qty,
+    })),
     shipmentMethodUid: "normal",
     shippingAddress: {
       firstName: firstName || "Customer",
