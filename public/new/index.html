@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>KAMI ink prints</title>
-<meta name="claude:search" content="KAMI, an online shop for samurai ink art prints with motivational quotes, 30 by 30 cm. A black and white site like a sheet of paper and a pool of wet sumi ink: the art smears under the pointer, ink floods the screen between pages, and the shop is a wall of prints you drag around. It has a home page where three prints soak into the paper as you scroll, a shop, a page for each print with a buy box and a to-scale drawing of it on a wall, a basket, an about page and shipping and returns; also called a poster store or manga print shop.">
-<meta name="description" content="Samurai ink art prints with the lines that get you moving. 30 × 30 cm, made to order, free shipping in Australia.">
+<meta name="claude:search" content="KAMI, an online shop for samurai ink art prints with motivational quotes, 30 by 30 cm. A black and white site like a sheet of paper and a pool of wet sumi ink, with a light and a dark mode: ink floods the screen between pages, and the shop is a wall of prints you drag around. It has a home page that opens on a stack of prints you flick through, a shop, a page for each print with a buy box and a to-scale drawing of it on a wall, a basket, an about page and shipping and returns; also called a poster store or manga print shop.">
+<meta name="description" content="Samurai ink art prints with the lines that get you moving. 30 × 30 cm, made to order and tracked to your door.">
 <!-- Where the shared shop files (img/, products.json, api/) live, relative to this page -->
 <meta name="kami-base" content="../">
 <meta name="theme-color" content="#000000">
 <meta property="og:title" content="KAMI | Prints for your training arc">
-<meta property="og:description" content="Samurai ink art prints, 30 × 30 cm, made to order. Free shipping in Australia.">
+<meta property="og:description" content="Samurai ink art prints, 30 × 30 cm, made to order.">
 <meta property="og:image" content="../img/make-them-different-og.jpg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -20,11 +20,12 @@
 <style>
 /* VOICE occasion: a loud, cinematic print shop for young manga fans
    IDEA a sheet of paper and a pool of wet sumi ink: the art smudges under your hand and ink floods the page when you move on
-   PICTURE the samurai from No. 10, crouched in his field, huge, the ink still wet
-   COLOUR paper #efeeea, sumi black #000, hanko red #d7261e on the seals only
+   PICTURE a stack of the prints themselves, the top one ready to flick away to the next
+   COLOUR paper #efeeea, sumi black #000, hanko red #d7261e on the seals only; dark mode is an inkstone, slate #1b1b19
    TYPE Anton, the heavy condensed lettering of the prints, with Archivo for reading
-   LAYOUT laptop: headline in the empty sky, the field across the lower right; phone: headline, button, art below */
+   LAYOUT laptop: headline and the print's line on the left, the stack on the right; phone: headline, stack, line */
 html{background:#efeeea;color:#000}
+html[data-theme=dark]{background:#1b1b19;color:#efeeea}
 html[data-tone=ink]{background:#000;color:#fff}
 #cover{position:fixed;inset:0;z-index:90;background:#000;pointer-events:none;opacity:0;visibility:hidden}
 .inked #cover{opacity:1;visibility:visible;pointer-events:auto}
@@ -34,8 +35,11 @@ html[data-tone=ink]{background:#000;color:#fff}
 // Before first paint: mark JS on, note reduced motion, start the screen in ink (the app drains it away),
 // and play the opening once per visit on the home page. If the app never starts, show the page anyway.
 (function (d) {
-  var r = d.documentElement, h = location.hash.slice(1), first = true;
+  var r = d.documentElement, h = location.hash.slice(1), first = true, t = null;
   r.classList.add("js");
+  // light or dark: what the visitor picked last, otherwise what their device is set to
+  try { t = localStorage.getItem("kami-theme"); } catch (e) {}
+  r.setAttribute("data-theme", t === "dark" || t === "light" ? t : matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
   var rm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (rm) r.classList.add("rm");
   try { first = !sessionStorage.getItem("kami-edit"); sessionStorage.setItem("kami-edit", "1"); } catch (e) {}
@@ -64,6 +68,14 @@ html[data-tone=ink]{background:#000;color:#fff}
     <a href="#shipping">Shipping</a>
   </nav>
   <a class="bag-link" href="#basket" data-bag hidden>Basket <span class="num">(<span data-bag-n>0</span>)</span></a>
+  <!-- Light and dark: a sun that turns into a moon; the new look spills out from here like ink (app.js) -->
+  <button class="theme-btn" type="button" aria-pressed="false" aria-label="Dark mode" data-theme-btn>
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <mask id="moon-bite"><rect width="24" height="24" fill="#fff"/><circle class="tb-bite" cx="12" cy="12" r="6.4" fill="#000"/></mask>
+      <g mask="url(#moon-bite)"><circle class="tb-body" cx="12" cy="12" r="5" fill="currentColor"/></g>
+      <g class="tb-rays"><path d="M12 1.8v2.4M12 19.8v2.4M1.8 12h2.4M19.8 12h2.4M4.8 4.8l1.7 1.7M17.5 17.5l1.7 1.7M4.8 19.2l1.7-1.7M17.5 6.5l1.7-1.7"/></g>
+    </svg>
+  </button>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
 </header>
 
@@ -78,7 +90,7 @@ html[data-tone=ink]{background:#000;color:#fff}
       <a href="#shipping">Shipping and returns</a>
       <a href="https://www.instagram.com/iwm10kami_/" target="_blank" rel="noopener">Instagram <span class="quiet">@iwm10kami_</span></a>
     </nav>
-    <p class="foot-note">© <span data-year>2026</span> KAMI. Japanese ink art prints, made to order.</p>
+    <p class="foot-note">© <span data-year>2026</span> KAMI</p>
   </div>
 </footer>
 

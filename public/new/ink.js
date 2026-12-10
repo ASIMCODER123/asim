@@ -5,6 +5,8 @@
 // app.js works without it: if createInk() returns null, the plain <img> tags simply stay visible.
 
 const PAPER = [0xef / 255, 0xee / 255, 0xea / 255];
+// Dark mode's page: an inkstone, slate grey. Art printed straight onto it turns to pale ink (uNeg).
+const SLATE = [0x1b / 255, 0x1b / 255, 0x19 / 255];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
@@ -221,6 +223,7 @@ uniform float uLoupeZ;
 uniform float uDim;
 uniform float uSoak;
 uniform float uBlur;
+uniform float uNeg;
 out vec4 o;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
@@ -263,7 +266,11 @@ void main() {
   if (uFade.y > 0.0) a *= smoothstep(0.0, uFade.y, vUv.y);
   if (uFade.z > 0.0) a *= smoothstep(0.0, uFade.z, 1.0 - vUv.x);
   if (uFade.w > 0.0) a *= smoothstep(0.0, uFade.w, 1.0 - vUv.y);
-  if (uMul > 0.5) {
+  if (uMul > 0.5 && uNeg > 0.5) {
+    // dark mode: the same art as pale ink on the slate, its white left empty
+    float k = 1.0 - min(min(c.r, c.g), c.b);
+    o = vec4(vec3(0.937, 0.933, 0.918) * k * a, k * a);
+  } else if (uMul > 0.5) {
     // printed straight onto the page's paper: white in the art leaves the canvas empty, the ink multiplies exactly
     float m = min(min(c.r, c.g), c.b);
     o = vec4(uPaper * (c - m) * a, (1.0 - m) * a);
@@ -727,6 +734,7 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
   // ---------- Planes: the page's pictures ----------
   let planes = [];
   let tone = "paper";
+  let dark = false;
   const ptr = { x: -1, y: -1, on: false, type: "mouse" };
   let wetZones = [];
 
@@ -1224,7 +1232,9 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
     gl.useProgram(P.plane.p);
     gl.uniform2f(u.uView, W, H);
     gl.uniform1f(u.uD, persp);
-    gl.uniform3f(u.uPaper, PAPER[0], PAPER[1], PAPER[2]);
+    const bg = dark ? SLATE : PAPER;
+    gl.uniform3f(u.uPaper, bg[0], bg[1], bg[2]);
+    gl.uniform1f(u.uNeg, dark ? 1 : 0);
     gl.uniform1i(u.uTex, 0);
     gl.uniform1i(u.uVel, 1);
     gl.activeTexture(gl.TEXTURE1);
@@ -1343,6 +1353,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
     clear() { clear(); },
     settle() { evict(); },
     setTone(t) { tone = t; dirty = true; },
+    // light or dark: the page under the pictures, for what soaks into it and the art printed onto it
+    setTheme(t) { dark = t === "dark"; dirty = true; wake(400); },
     fadeOut(ms = 220) { fade = { t0: now(), ms }; wake(ms + 200); },
     cover: (x, y) => flood.cover(x, y),
     uncover: () => flood.uncover(),
