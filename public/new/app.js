@@ -136,8 +136,12 @@ const cardHTML = (p, { big = false, sizes = "(max-width: 600px) 46vw, 23vw" } = 
 // of one big print beside four small ones, the big one on the left, then on the right. The big ones are the
 // catalog's "featured" prints; the rest follow in the usual order. (On phones a block is the big print
 // across the screen with two rows of two, above or below it.)
+// The print the home page's ink art comes from (media/hero-field is its art with the lettering painted out)
+const HERO_ART = "make-them-different";
 function gridHTML() {
   const feat = (cat.featured || []).map((s) => bySlug.get(s)).filter(Boolean);
+  const art = feat.findIndex((p) => p.slug === HERO_ART);
+  if (art >= 0) feat.push(...feat.splice(art, 1));
   const rest = order.filter((p) => !feat.includes(p));
   return posters.map((_, i) => {
     const whole = Math.floor(i / 5) * 5 + 5 <= posters.length;
@@ -160,7 +164,6 @@ const featured = () => [...new Set([...(cat.featured || []).filter((x) => bySlug
 function homeHTML() {
   const n = posters.length;
   const sheet = bySlug.get("the-life-you-want") || order[0];
-  const facts = ["Made to order", esc(cat.size.label), "200 gsm matte paper", "Printed near you", "Tracked to your door", `${n} prints`];
   return `
 <section class="hero" data-wet aria-labelledby="home-t">
   <div class="hero-text">
@@ -173,15 +176,10 @@ function homeHTML() {
   <figure class="hero-art"><img srcset="media/hero-field-sm.webp 1200w, media/hero-field.webp 2400w" sizes="100vw" src="media/hero-field.webp" data-gl="art" data-fade="0,0.1,0,0.16" alt="A samurai crouched in a field of ink, from the print Make Them Different" width="2400" height="1779" fetchpriority="high" decoding="async"></figure>
 </section>
 
-<section class="ticker band" aria-label="Every print">
-  <p class="sr">Every print is made to order, ${esc(cat.size.label)} on 200 gsm matte paper, printed near you and tracked to your door.</p>
-  <div class="ticker-run" aria-hidden="true"><div class="ticker-track">${[...facts, ...facts].map((f) => `<span>${f}</span>`).join("")}</div></div>
-</section>
-
 <section class="all" aria-labelledby="all-t">
   <div class="all-head">
     <h2 class="d" id="all-t">${say(n)} prints</h2>
-    <p class="quiet">Each one ${esc(cat.size.label)} on 200 gsm matte paper, ${money(price())}, printed when you order it.</p>
+    <p class="quiet">${esc(cat.size.label)}, ${money(price())} each</p>
   </div>
   <ol class="all-list">${gridHTML()}</ol>
   <a class="btn" href="#shop">Open the shop</a>
@@ -478,7 +476,7 @@ function shippingHTML() {
 <section class="sh-hero" data-wet>
   <div class="sh-words">
     <p class="sh-kicker">Shipping and returns</p>
-    <h1 class="d" tabindex="-1"><span>Printed near you.</span><span class="sh-out">Tracked to your door.</span></h1>
+    <h1 class="d" tabindex="-1"><span>Printed near you</span> <span class="sh-out">Tracked to your door</span></h1>
     <ul class="sh-facts">
       <li><b>Printed in ${MAKE_DAYS}</b> after you order</li>
       <li><b>Sent to ${codes.length} countries</b>, from a printer in or near yours</li>
@@ -512,9 +510,9 @@ function shippingHTML() {
     <p>We'll print you a new one, at no cost to you.</p>
   </div>
   <ol class="mend-steps">
-    <li><span class="mend-n d" aria-hidden="true">1</span><b>Take a photo</b><span>of the damage within 14 days of delivery.</span></li>
-    <li><span class="mend-n d" aria-hidden="true">2</span><b>Send it to us</b><span>on Instagram at ${igLink(IG.handle)}.</span></li>
-    <li><span class="mend-n d" aria-hidden="true">3</span><b>Get a new print</b><span>We print it and send it to you again.</span></li>
+    <li><span class="mend-n d" aria-hidden="true">1</span><b>Take a photo</b><span>of the damage within 14 days of delivery</span></li>
+    <li><span class="mend-n d" aria-hidden="true">2</span><b>Send it to us</b><span>on Instagram at ${igLink(IG.handle)}</span></li>
+    <li><span class="mend-n d" aria-hidden="true">3</span><b>Get a new print</b><span>We print it and send it to you again</span></li>
   </ol>
   <p class="mend-note">Every print is made to order, so we can't take returns for a change of mind.</p>
 </section>
