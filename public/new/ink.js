@@ -214,6 +214,7 @@ uniform vec2 uView;
 uniform vec3 uPaper;
 uniform float uMul;
 uniform vec4 uFade;
+uniform vec2 uPos;
 uniform float uAlpha;
 uniform float uLight;
 uniform float uGrain;
@@ -230,7 +231,8 @@ void main() {
   float ra = uBox.x / uBox.y;
   float ia = uImg.x / uImg.y;
   vec2 sc = ra > ia ? vec2(1.0, ia / ra) : vec2(ra / ia, 1.0);
-  vec2 uv = (vUv - 0.5) * sc / uZoom + 0.5;
+  // uPos is the picture's object-position: which part of it shows when the box crops it
+  vec2 uv = (vUv - 0.5) * sc / uZoom + 0.5 + (uPos - 0.5) * (1.0 - sc);
   if (uWet > 0.0) {
     vec2 v = texture(uVel, vec2(vSp.x / uView.x, 1.0 - vSp.y / uView.y)).xy;
     uv -= vec2(v.x, -v.y) * uWet / uBox * sc;
@@ -744,6 +746,12 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
     sheet: { wet: 0, mul: 0, grain: 0.04, light: 1 },
   };
 
+  // Where a cropped picture is anchored, from its CSS object-position ("50% 70%" -> [0.5, 0.7])
+  const posOf = (el) => {
+    const m = /(-?[\d.]+)%\s+(-?[\d.]+)%/.exec(getComputedStyle(el).objectPosition || "");
+    return m ? [clamp(+m[1] / 100, 0, 1), clamp(+m[2] / 100, 0, 1)] : [0.5, 0.5];
+  };
+
   const scan = (root) => {
     for (const el of root.querySelectorAll("img[data-gl]")) {
       if (planes.some((p) => p.el === el)) continue;
@@ -756,6 +764,7 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
         el, kind, src,
         low: el.dataset.low ? abs(el.dataset.low) : null,
         fade: el.dataset.fade ? el.dataset.fade.split(",").map(Number) : [0, 0, 0, 0],
+        pos: posOf(el),
         loupe: "loupe" in el.dataset && fine,
         r: null, bowX: 0, bowY: 0, hover: 0, soak: 0, zoom: 1, rx: 0, ry: 0, alpha: 1, hold: false, shown: false, enter: 0,
         link: el.closest("a"), list: el.closest("ol, ul"),
@@ -812,7 +821,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
       if (!d) return 0;
       const ra = r.width / r.height, ia = rec.w / rec.h;
       const sx = ra > ia ? 1 : ra / ia, sy = ra > ia ? ia / ra : 1;
-      const u = ((x - r.left) / r.width - 0.5) * sx + 0.5, v = ((y - r.top) / r.height - 0.5) * sy + 0.5;
+      const u = ((x - r.left) / r.width - 0.5) * sx + 0.5 + (pl.pos[0] - 0.5) * (1 - sx);
+      const v = ((y - r.top) / r.height - 0.5) * sy + 0.5 + (pl.pos[1] - 0.5) * (1 - sy);
       const i = clamp(Math.floor(v * d.h), 0, d.h - 1) * d.w + clamp(Math.floor(u * d.w), 0, d.w - 1);
       const fadeL = pl.fade[0] ? clamp((x - r.left) / r.width / pl.fade[0], 0, 1) : 1;
       return (d.g[i] / 255) * fadeL;
@@ -846,7 +856,7 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
   addEventListener("scroll", () => wake(), { passive: true });
   addEventListener("focusin", () => wake());
   addEventListener("focusout", () => wake());
-  addEventListener("resize", () => { wake(); dirty = true; });
+  addEventListener("resize", () => { for (const pl of planes) pl.pos = posOf(pl.el); wake(); dirty = true; });
 
   // ---------- The shop wall ----------
   const wall = makeWall();
@@ -1119,6 +1129,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
     gl.uniform1f(u.uMul, o.mul || 0);
     const f = o.fade || [0, 0, 0, 0];
     gl.uniform4f(u.uFade, f[0], f[1], f[2], f[3]);
+    const ps = o.pos || [0.5, 0.5];
+    gl.uniform2f(u.uPos, ps[0], ps[1]);
     gl.uniform1f(u.uAlpha, o.alpha == null ? 1 : o.alpha);
     gl.uniform1f(u.uLight, o.light || 0);
     gl.uniform1f(u.uGrain, o.grain || 0);
@@ -1247,7 +1259,7 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, be
       if (!rec) continue;
       const k = kinds[pl.kind];
       const inside = ptr.on && ptr.x >= r.left && ptr.x <= r.right && ptr.y >= r.top && ptr.y <= r.bottom;
-      const o = { wet: k.wet, mul: k.mul, grain: k.grain, light: k.light, fade: pl.fade, alpha: fk };
+      const o = { wet: k.wet, mul: k.mul, grain: k.grain, light: k.light, fade: pl.fade, pos: pl.pos, alpha: fk };
       if (pl.kind === "card") {
         const on = pl === lead;
         pl.hover = lerp(pl.hover, on ? 1 : 0, 0.12);

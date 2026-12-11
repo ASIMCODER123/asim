@@ -155,39 +155,22 @@ const ARROW = `<svg class="arr" viewBox="0 0 24 24" aria-hidden="true"><path d="
 // The featured prints first, then the rest by No.
 const featured = () => [...new Set([...(cat.featured || []).filter((x) => bySlug.has(x)).map((x) => bySlug.get(x)), ...order])];
 
-// Where each print in the stack lies, from the top one down: how far it's pushed (% of a print) and turned
-const PILE = [[0, 0, -2], [3, -2.5, 3], [-3.5, 1.5, -5], [2.5, 3, 6.5], [-2, -3, -8], [4, 1.5, 9]];
-
+// The home page opens on No. 10's ink art across the page, under a plain headline. The art is wet: run
+// the pointer (or a finger) through it and the ink smears, then settles back (ink.js, data-wet).
 function homeHTML() {
   const n = posters.length;
-  const deck = featured().slice(0, 6);
-  const first = deck[0];
   const sheet = bySlug.get("the-life-you-want") || order[0];
   const facts = ["Made to order", esc(cat.size.label), "200 gsm matte paper", "Printed near you", "Tracked to your door", `${n} prints`];
   return `
-<section class="dh" aria-labelledby="home-t">
-  <div class="dh-head">
-    <p class="dh-kicker">${n} Japanese ink prints</p>
-    <h1 class="dh-title d" id="home-t" tabindex="-1">Prints for your training arc</h1>
-  </div>
-  <div class="deck" data-deck>
-    <ol class="deck-cards" aria-label="Featured prints">
-      ${deck.map((p, i) => `<li class="deck-card" style="--d:${deck.length - 1 - i}"><a href="#${esc(p.slug)}" data-fly="${esc(p.slug)}" draggable="false"><img srcset="${pic(p.slug, true)} 700w, ${pic(p.slug)} 1400w" sizes="(max-width: 900px) 92vw, min(46vw, 64vh, 620px)" src="${pic(p.slug, true)}" alt="${esc(p.title)}: ${esc(p.quote)}" width="700" height="700" ${i > 1 ? `loading="lazy" ` : ""}decoding="async" draggable="false"></a></li>`).join("")}
-    </ol>
-    <div class="deck-ctl">
-      <button class="deck-arrow" type="button" data-prev aria-label="Previous print">${ARROW}</button>
-      <span class="deck-count num"><span data-k>01</span> / ${String(deck.length).padStart(2, "0")}</span>
-      <span class="deck-bar" aria-hidden="true"><i></i></span>
-      <button class="deck-arrow" type="button" data-next aria-label="Next print">${ARROW}</button>
+<section class="hero" data-wet aria-labelledby="home-t">
+  <div class="hero-text">
+    <h1 class="hero-title d" id="home-t" tabindex="-1">Japanese ink art prints</h1>
+    <div class="hero-side">
+      <p class="lead">${say(n)} square prints, each with one short line to keep you going. Printed when you order and tracked to your door.</p>
+      <div class="hero-btns"><a class="btn" href="#shop">Shop all ${n} prints</a><a class="btn btn-line" href="#about">About KAMI</a></div>
     </div>
   </div>
-  <div class="dh-foot">
-    <div class="dh-now" aria-live="polite">
-      <p class="dh-no"><span data-no>No. ${esc(first.no)}</span> <span data-t>${esc(first.title)}</span></p>
-      <p class="dh-q" data-q>${esc(first.quote)}</p>
-    </div>
-    <div class="dh-btns"><a class="btn" href="#shop">Shop all ${n} prints</a><a class="btn btn-line" href="#${esc(first.slug)}" data-fly="${esc(first.slug)}" data-see>See this print</a></div>
-  </div>
+  <figure class="hero-art"><img srcset="media/hero-field-sm.webp 1200w, media/hero-field.webp 2400w" sizes="100vw" src="media/hero-field.webp" data-gl="art" data-fade="0,0.1,0,0.16" alt="A samurai crouched in a field of ink, from the print Make Them Different" width="2400" height="1779" fetchpriority="high" decoding="async"></figure>
 </section>
 
 <section class="ticker band" aria-label="Every print">
@@ -347,28 +330,18 @@ const bagItemHTML = (p, qty) => `<li class="bag-item" data-slug="${esc(p.slug)}"
   <p class="bag-p num" data-line>${money(price() * qty)}</p>
 </li>`;
 
-// What a KAMI print is, as a sum: No. 10's ink art (its lettering painted out), plus its line, makes the print.
+// About: what KAMI is in a few plain lines, beside the walker from No. 12 in wet ink you can push around.
 function aboutHTML() {
-  const p = bySlug.get("make-them-different");
+  const n = posters.length;
   return `
-<section class="ab" aria-labelledby="ab-t">
-  <div class="ab-head">
-    <div>
-      <p class="ab-kicker"><span lang="ja" aria-hidden="true">紙</span>KAMI is the Japanese word for paper</p>
-      <h1 class="d" id="ab-t" tabindex="-1">Ink art plus one hard truth</h1>
-    </div>
-    <div class="ab-lead">
-      <p class="lead">Every KAMI print pairs Japanese ink art with one hard truth, so the push you need is on your wall before the excuses start.</p>
-      <p>${igLink(`Follow ${IG.handle} on Instagram`)}</p>
-    </div>
+<section class="ab" data-wet aria-labelledby="ab-t">
+  <div class="ab-text">
+    <h1 class="ab-title d" id="ab-t" tabindex="-1">About KAMI</h1>
+    <p class="ab-lead">Every KAMI print is a piece of Japanese ink art with one short line to keep you going.</p>
+    <p class="ab-body">Kami (<span lang="ja">紙</span>) is Japanese for paper. Each print is <span class="num">${esc(cat.size.label)}</span> on 200 gsm matte paper, made when you order it by a printer close to you, and tracked to your door.</p>
+    <div class="ab-btns"><a class="btn" href="#shop">Shop all ${n} prints</a>${igLink(`Follow ${IG.handle} on Instagram`)}</div>
   </div>
-  ${p ? `<div class="eq" data-eq>
-    <figure class="eq-tile eq-art"><span class="eq-sheet"><img src="media/hero-field-sm.webp" alt="The ink art on its own: a samurai crouched in a field" width="1200" height="890" loading="lazy" decoding="async"></span><figcaption><b>The ink art</b></figcaption></figure>
-    <span class="eq-op eq-plus" aria-hidden="true">+</span>
-    <figure class="eq-tile eq-line"><span class="eq-sheet"><span class="eq-words d">${esc(p.quote.replace(/\.$/, ""))}</span></span><figcaption><b>One hard truth</b></figcaption></figure>
-    <span class="eq-op eq-equals" aria-hidden="true">=</span>
-    <figure class="eq-tile eq-print"><a class="eq-sheet" href="#${esc(p.slug)}" data-fly="${esc(p.slug)}"><img src="${pic(p.slug)}" alt="The print ${esc(p.title)}" width="1400" height="1400" loading="lazy" decoding="async"></a><figcaption><b>The print</b>, No. ${esc(p.no)}, ${esc(p.title)}</figcaption></figure>
-  </div>` : ""}
+  <figure class="ab-art"><img src="media/about-walker.webp" data-gl="art" data-fade="0.16,0.12,0,0.12" alt="A samurai with his back turned, from the print Paid a Price" width="2000" height="2061" fetchpriority="high" decoding="async"></figure>
 </section>
 ${howHTML()}`;
 }
@@ -458,6 +431,10 @@ const REGIONS = [
   ["Europe", ["GB", "IE", "FR", "DE", "NL", "BE", "LU", "AT", "CH", "IT", "ES", "PT", "DK", "SE", "NO", "FI", "IS", "PL", "CZ", "SK", "HU", "SI", "HR", "RO", "BG", "GR", "EE", "LV", "LT", "MT", "CY"]],
 ];
 const zoneOf = (code) => cat.shipping.find((z) => z.countries.includes(code));
+// Every country the store ships to, A to Z: [["AU", "Australia"], ...]
+const shipCountries = () => [...new Set(cat.shipping.flatMap((z) => z.countries))].map((c) => [c, regionName(c)]).sort((a, b) => a[1].localeCompare(b[1]));
+// The visitor's country going by the browser's language (en-AU means Australia), if `ok` says it's one we ship to
+const langCountry = (ok) => (navigator.languages || [navigator.language || ""]).map((l) => (/-([A-Z]{2})\b/i.exec(l) || [])[1]).map((c) => c && c.toUpperCase()).find(ok);
 // "5 to 8 business days" -> [5, 8]
 const daysIn = (note) => { const m = /(\d+)\s*(?:to|-|–)\s*(\d+)/.exec(note || ""); return m ? [+m[1], +m[2]] : null; };
 const MAKE = [2, 3];
@@ -480,14 +457,12 @@ const dayRange = (a, b) => {
   const p = dayParts(a), q = dayParts(b);
   return p.m === q.m ? `${p.w} ${p.d} – ${day(b)}` : `${day(a)} – ${day(b)}`;
 };
-// A ragged tear across the top right corner of a print, as two clip-paths: what's left, and the bit that
-// came off. The same every time (a fixed seed).
 const CHEV = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 function shippingHTML() {
   const lead = featured()[0];
-  const codes = [...new Set(cat.shipping.flatMap((z) => z.countries))];
-  const named = codes.map((c) => [c, regionName(c)]).sort((a, b) => a[1].localeCompare(b[1]));
+  const named = shipCountries();
+  const codes = named.map(([c]) => c);
   const seen = new Set(REGIONS.flatMap(([, l]) => l));
   const groups = [...REGIONS.map(([name, l]) => [name, l.filter((c) => codes.includes(c))]), ["Elsewhere", codes.filter((c) => !seen.has(c))]]
     .filter(([, l]) => l.length)
@@ -569,9 +544,7 @@ function mountShipping(el) {
   const sel = $("#ship-to", el), trip = $("[data-trip]", el);
   if (!sel) return off;
   const has = (c) => !!c && !!sel.querySelector(`option[value="${c}"]`);
-  const langs = navigator.languages || [navigator.language || ""];
-  const fromLang = langs.map((l) => (/-([A-Z]{2})\b/i.exec(l) || [])[1]).map((c) => c && c.toUpperCase()).find(has);
-  sel.value = [store.get("kami-country"), fromLang, "AU"].find(has) || sel.options[0].value;
+  sel.value = [store.get("kami-country"), langCountry(has), "AU"].find(has) || sel.options[0].value;
   const set = (txt, q) => { const n = $(q, el); if (n) n.textContent = txt; };
   const today = new Date();
   const fill = () => {
@@ -628,157 +601,6 @@ function listen() {
   return { on, off: () => offs.forEach((f) => f()) };
 }
 
-// The stack of prints on the home page. The top print's line shows beside it. Flick the top print away
-// (drag or swipe it sideways, press an arrow, or let the bar fill) and it slides back under the stack while
-// the next one comes up; the bar waits while you point at the stack or it's off screen. A click opens it.
-function mountDeck(el, on) {
-  const deck = $("[data-deck]", el);
-  if (!deck) return () => {};
-  const cards = $$(".deck-card", deck);
-  const list = cards.map((c) => bySlug.get($("a", c).dataset.fly));
-  const n = cards.length;
-  const foot = $(".dh-foot", el), now = $(".dh-now", el), see = $("[data-see]", el);
-  let top = 0, busy = 0, timer = 0;
-  const place = () => {
-    cards.forEach((c, i) => {
-      const k = (i - top + n) % n;
-      const [x, y, r] = PILE[Math.min(k, PILE.length - 1)];
-      c.style.setProperty("--k", k);
-      c.style.setProperty("--x", `${x}%`);
-      c.style.setProperty("--y", `${y}%`);
-      c.style.setProperty("--r", `${r}deg`);
-      c.classList.toggle("is-top", k === 0);
-      const a = $("a", c);
-      // only the top print is a link you can reach; the ones under it are pictures
-      if (k === 0) { a.removeAttribute("tabindex"); a.removeAttribute("aria-hidden"); } else { a.tabIndex = -1; a.setAttribute("aria-hidden", "true"); }
-    });
-  };
-  const words = () => {
-    const p = list[top];
-    $("[data-k]", deck).textContent = String(top + 1).padStart(2, "0");
-    const fill = () => {
-      $("[data-no]", foot).textContent = `No. ${p.no}`;
-      $("[data-t]", foot).textContent = p.title;
-      $("[data-q]", foot).textContent = p.quote;
-      see.href = `#${p.slug}`;
-      see.dataset.fly = p.slug;
-      now.classList.remove("swap");
-    };
-    if (reduce) return fill();
-    now.classList.add("swap");
-    clearTimeout(timer);
-    timer = setTimeout(fill, 200);
-  };
-  // the bar fills for six seconds, then the next print comes up
-  const bar = () => {
-    if (reduce) return;
-    deck.classList.remove("run");
-    void deck.offsetWidth;
-    deck.classList.add("run");
-  };
-  const step = (dir, side = -1) => {
-    if (busy > performance.now()) return;
-    busy = performance.now() + 380;
-    if (dir > 0) {
-      // the top print flies off to one side, then slides back in under the stack
-      const c = cards[top];
-      c.classList.remove("held");
-      c.style.setProperty("--tx", `${side * 125}%`);
-      c.style.setProperty("--tr", `${side * 24}deg`);
-      c.classList.add("thrown");
-      top = (top + 1) % n;
-      setTimeout(() => { c.classList.remove("thrown"); place(); }, reduce ? 0 : 480);
-      place();
-      c.style.setProperty("--k", 0);
-    } else {
-      // the bottom print comes back from the left onto the top
-      top = (top - 1 + n) % n;
-      const c = cards[top];
-      c.style.setProperty("--tx", "-125%");
-      c.style.setProperty("--tr", "-24deg");
-      c.classList.add("in-from");
-      void c.offsetWidth;
-      c.classList.remove("in-from");
-      place();
-    }
-    words();
-    bar();
-  };
-  place();
-  on($("[data-next]", deck), "click", () => step(1, -1));
-  on($("[data-prev]", deck), "click", () => step(-1));
-  on($(".deck-bar i", deck), "animationend", () => step(1, -1));
-  on(deck, "keydown", (e) => {
-    if (e.key === "ArrowRight") { e.preventDefault(); step(1, -1); }
-    else if (e.key === "ArrowLeft") { e.preventDefault(); step(-1); }
-  });
-
-  // drag or swipe the top print: far enough and it goes, otherwise it springs back; a drag never opens it
-  let drag = null, moved = false;
-  on(deck, "pointerdown", (e) => {
-    const c = e.target.closest(".deck-card.is-top");
-    if (!c || e.button) return;
-    drag = { c, x: e.clientX, y: e.clientY, dx: 0, id: e.pointerId, on: false };
-    moved = false;
-  });
-  on(window, "pointermove", (e) => {
-    if (!drag || e.pointerId !== drag.id) return;
-    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.on) {
-      if (Math.abs(dx) < 8 || Math.abs(dx) < Math.abs(dy)) { if (Math.abs(dy) > 10) drag = null; return; }
-      drag.on = moved = true;
-      drag.c.classList.add("held");
-      try { drag.c.setPointerCapture(e.pointerId); } catch {}
-    }
-    drag.dx = dx;
-    drag.c.style.transform = `translate(${dx}px, ${dy * 0.25}px) rotate(${-2 + dx / 16}deg)`;
-  });
-  const letGo = () => {
-    if (!drag) return;
-    const { c, dx, on: was } = drag;
-    drag = null;
-    if (!was) return;
-    c.style.transform = "";
-    c.classList.remove("held");
-    if (Math.abs(dx) > Math.min(120, c.offsetWidth * 0.22)) step(1, Math.sign(dx));
-  };
-  on(window, "pointerup", letGo);
-  on(window, "pointercancel", letGo);
-  on(deck, "click", (e) => { if (moved) { e.preventDefault(); e.stopPropagation(); moved = false; flight = origin = null; } }, true);
-  on(deck, "dragstart", (e) => e.preventDefault());
-
-  // the top print turns a little toward the pointer
-  if (finePointer && !reduce) {
-    on(deck, "pointermove", (e) => {
-      const c = cards[top];
-      if (drag && drag.on) return;
-      const r = c.getBoundingClientRect();
-      const px = clamp((e.clientX - r.left) / r.width, 0, 1) - 0.5, py = clamp((e.clientY - r.top) / r.height, 0, 1) - 0.5;
-      const a = $("a", c);
-      a.style.setProperty("--ry", `${(px * 12).toFixed(2)}deg`);
-      a.style.setProperty("--rx", `${(-py * 12).toFixed(2)}deg`);
-    });
-    on(deck, "pointerleave", () => cards.forEach((c) => { const a = $("a", c); a.style.removeProperty("--rx"); a.style.removeProperty("--ry"); }));
-  }
-
-  // the stack deals itself as the page opens, and only runs while it's on screen
-  let io = null;
-  if (!reduce) {
-    deck.classList.add("deal");
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      deck.classList.add("dealt");
-      deck.classList.remove("deal");
-      setTimeout(() => deck.classList.remove("dealt"), 1800);
-    }));
-    if ("IntersectionObserver" in window) {
-      io = new IntersectionObserver((es) => deck.classList.toggle("paused", !es[0].isIntersecting));
-      io.observe(deck);
-    }
-    bar();
-  }
-  return () => { clearTimeout(timer); if (io) io.disconnect(); };
-}
-
 // Marks each of `sel` inside `box` with .in once it scrolls into view, so CSS can bring it in.
 // Nothing is hidden unless this runs (box gets .rise first), and reduced motion skips it.
 function rise(box, sel, margin = "0px 0px -8% 0px") {
@@ -797,16 +619,12 @@ function rise(box, sel, margin = "0px 0px -8% 0px") {
   return () => io.disconnect();
 }
 
-function mountHome(el) {
-  const { on, off } = listen();
-  const stop = mountDeck(el, on);
-  return () => { off(); stop(); };
+function mountHome() {
+  return () => {};
 }
 
 function mountAbout(el) {
-  const a = rise($(".eq", el), null, "0px 0px -12% 0px");
-  const b = rise($(".how", el), null, "0px 0px -25% 0px");
-  return () => { a(); b(); };
+  return rise($(".how", el), null, "0px 0px -25% 0px");
 }
 
 function mountShop(el) {
@@ -915,18 +733,34 @@ function mountPrint(el, p) {
   return off;
 }
 
+// The basket's country: the one picked last (here or on the Shipping page), else the browser's language, else
+// Australia. If the shipping choice made on a print page since then doesn't match it (Australia picked
+// there, say, with Japan picked here), that choice wins, and for "Rest of the world" the visitor picks the
+// country, since Stripe's checkout can only ask for an address in the zone that was paid for.
+function bagCountry() {
+  const ok = (c) => !!c && !!zoneOf(c);
+  const ship = zone(store.get("kami-ship"));
+  const c = [store.get("kami-country"), langCountry(ok), "AU"].find(ok);
+  if (!ship || zoneOf(c) === ship) return c;
+  if (ship.countries.length === 1) return ship.countries[0];
+  const g = langCountry(ok);
+  return g && ship.countries.includes(g) ? g : "";
+}
+
 function mountBasket(el) {
   const { on, off } = listen();
   const box = $(".bag-box", el), h1 = $("h1", el);
-  let chosen = () => cat.shipping[0];
   let busy = false;
+  const to = () => $("[data-to]", box);
+  const chosen = () => { const t = to(); return t && t.value ? zoneOf(t.value) : null; };
   const put = (sel, v) => { const e = $(sel, box); if (e) e.textContent = v; };
   const totals = () => {
     const count = bag.count(), sub = count * price(), z = chosen();
     put("[data-sub-l]", `Prints (${count})`);
     put("[data-sub]", `A$${sub}`);
-    put("[data-fee]", z.price ? money(z.price) : "Free");
-    put("[data-sum]", `A$${sub + z.price}`);
+    put("[data-fee]", z ? (z.price ? money(z.price) : "Free") : "");
+    put("[data-sum]", z ? `A$${sub + z.price}` : `A$${sub} + shipping`);
+    put("[data-eta]", z ? `Usually arrives ${z.note} after you order, with tracking. One shipping fee covers the whole order.` : "Pick the country to send it to, and the shipping shows here. One shipping fee covers the whole order.");
   };
   const draw = () => {
     const items = bag.items();
@@ -936,26 +770,28 @@ function mountBasket(el) {
     }
     box.innerHTML = `<div class="bag-grid">
   <ol class="bag-list">${items.map((it) => bagItemHTML(bySlug.get(it.slug), it.qty)).join("")}</ol>
-  <aside class="bag-sum" aria-label="Order summary">
-    ${shipHTML()}
+  <aside class="bag-sum" aria-labelledby="sum-t">
+    <h2 class="sum-t" id="sum-t">Order summary</h2>
     <dl class="sum">
       <div><dt data-sub-l></dt><dd class="num" data-sub></dd></div>
-      <div><dt>Shipping</dt><dd class="num" data-fee></dd></div>
+      <div class="sum-ship"><dt><label for="bag-to">Shipping to</label> <span class="sum-pick"><select id="bag-to" data-to><option value="" disabled>Choose a country</option>${shipCountries().map(([c, n]) => `<option value="${esc(c)}">${esc(n)}</option>`).join("")}</select>${CHEV}</span></dt><dd class="num" data-fee></dd></div>
       <div class="sum-total"><dt>Total</dt><dd class="num" data-sum></dd></div>
     </dl>
-    <p class="sum-note">One shipping fee for the whole order, however many prints.</p>
+    <p class="sum-note" data-eta></p>
     <button class="btn buy-btn" type="button" data-buy>${LIQ}<span class="lbl"><span data-idle>Go to checkout</span><span data-busy hidden>Opening checkout</span>${ARROW}</span></button>
     <p class="msg" role="status" data-msg></p>
   </aside>
 </div>`;
-    chosen = pickShip(box);
+    to().value = bagCountry();
     totals();
   };
   const hideMsg = () => { const m = $("[data-msg]", box); if (m) m.classList.remove("show"); };
 
   on(box, "change", (e) => {
-    if (e.target.name !== "ship") return;
-    store.set("kami-ship", e.target.value);
+    if (!e.target.matches("[data-to]")) return;
+    const z = zoneOf(e.target.value);
+    store.set("kami-country", e.target.value);
+    if (z) store.set("kami-ship", z.id);
     totals();
     hideMsg();
   });
@@ -986,6 +822,13 @@ function mountBasket(el) {
     }
     const buy = e.target.closest("[data-buy]");
     if (!buy || busy) return;
+    if (!chosen()) {
+      const m = $("[data-msg]", box);
+      m.textContent = "Pick the country to send your prints to first.";
+      m.classList.add("show");
+      to().focus();
+      return;
+    }
     busy = true;
     setBusy(buy, true);
     hideMsg();
@@ -1018,7 +861,7 @@ function parse() {
 
 function pageFor(r) {
   switch (r.name) {
-    case "home": return { tone: "paper", title: "KAMI | Prints for your training arc", label: "KAMI", html: homeHTML(), mount: mountHome };
+    case "home": return { tone: "paper", title: "KAMI | Japanese ink art prints", label: "KAMI", html: homeHTML(), mount: mountHome };
     case "shop": return { tone: "ink", title: "Shop all prints | KAMI", label: "Shop", html: shopHTML(), mount: mountShop };
     case "print": return { tone: "paper", title: `${r.poster.title} | KAMI`, label: r.poster.title, html: printHTML(r.poster), mount: (el) => mountPrint(el, r.poster) };
     case "about": return { tone: "paper", title: "About | KAMI", label: "About", html: aboutHTML(), mount: mountAbout };
@@ -1311,7 +1154,7 @@ function flightFor(a) {
     return r ? { slug, rect: r, src } : null;
   }
   // "See this print" beside the stack flies from the top print
-  const im = a.hasAttribute("data-see") ? $(".deck-card.is-top img", view) : $("img", a);
+  const im = $("img", a);
   if (!im) return null;
   const r = im.getBoundingClientRect();
   if (r.width < 4 || r.bottom < 0 || r.top > innerHeight) return null;
