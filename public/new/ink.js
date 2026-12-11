@@ -5,6 +5,8 @@
 // app.js works without it: if createInk() returns null, the plain <img> tags simply stay visible.
 
 const PAPER = [0xef / 255, 0xee / 255, 0xea / 255];
+// Dark mode's page: an inkstone, slate grey. Art printed straight onto it turns to pale ink (uNeg).
+const SLATE = [0x1b / 255, 0x1b / 255, 0x19 / 255];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
@@ -212,6 +214,7 @@ uniform vec2 uView;
 uniform vec3 uPaper;
 uniform float uMul;
 uniform vec4 uFade;
+uniform vec2 uPos;
 uniform float uAlpha;
 uniform float uLight;
 uniform float uGrain;
@@ -219,24 +222,31 @@ uniform vec3 uLoupe;
 uniform vec2 uLoupeUv;
 uniform float uLoupeZ;
 uniform float uDim;
+uniform float uSoak;
+uniform float uBlur;
+uniform float uNeg;
 out vec4 o;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
 void main() {
   float ra = uBox.x / uBox.y;
   float ia = uImg.x / uImg.y;
   vec2 sc = ra > ia ? vec2(1.0, ia / ra) : vec2(ra / ia, 1.0);
-  vec2 uv = (vUv - 0.5) * sc / uZoom + 0.5;
+  // uPos is the picture's object-position: which part of it shows when the box crops it
+  vec2 uv = (vUv - 0.5) * sc / uZoom + 0.5 + (uPos - 0.5) * (1.0 - sc);
   if (uWet > 0.0) {
     vec2 v = texture(uVel, vec2(vSp.x / uView.x, 1.0 - vSp.y / uView.y)).xy;
     uv -= vec2(v.x, -v.y) * uWet / uBox * sc;
   }
-  vec3 c = texture(uTex, uv).rgb;
+  // A small negative bias keeps the picture crisp when it is drawn a little smaller than the file:
+  // without it the graphics chip blends in the half-size copy and the ink lines go soft.
+  // uBlur reads a coarser copy of the picture, which is a cheap soft blur (the cards that step back)
+  vec3 c = texture(uTex, uv, -0.6 + uBlur).rgb;
   if (uLoupe.z > 0.0) {
     float d = length(vSp - uLoupe.xy);
     float lens = 1.0 - smoothstep(uLoupe.z - 1.5, uLoupe.z, d);
     if (lens > 0.0) {
       vec2 luv = uLoupeUv + (uv - uLoupeUv) / uLoupeZ;
-      c = mix(c, texture(uTex, luv).rgb, lens);
+      c = mix(c, texture(uTex, luv, -0.6).rgb, lens);
     }
     float ring = smoothstep(uLoupe.z - 3.5, uLoupe.z - 1.5, d) * (1.0 - smoothstep(uLoupe.z - 0.5, uLoupe.z + 1.0, d));
     c = mix(c, vec3(0.0), ring * 0.9);
@@ -251,13 +261,18 @@ void main() {
     c += sheen * 0.045 * uLight;
   }
   if (uGrain > 0.0) c *= 1.0 - uGrain * hash(floor(vUv * uBox * 1.25));
+  c = mix(c, uPaper, uSoak);
   c = clamp(c * (1.0 - uDim), 0.0, 1.0);
   float a = uAlpha;
   if (uFade.x > 0.0) a *= smoothstep(0.0, uFade.x, vUv.x);
   if (uFade.y > 0.0) a *= smoothstep(0.0, uFade.y, vUv.y);
   if (uFade.z > 0.0) a *= smoothstep(0.0, uFade.z, 1.0 - vUv.x);
   if (uFade.w > 0.0) a *= smoothstep(0.0, uFade.w, 1.0 - vUv.y);
-  if (uMul > 0.5) {
+  if (uMul > 0.5 && uNeg > 0.5) {
+    // dark mode: the same art as pale ink on the slate, its white left empty
+    float k = 1.0 - min(min(c.r, c.g), c.b);
+    o = vec4(vec3(0.937, 0.933, 0.918) * k * a, k * a);
+  } else if (uMul > 0.5) {
     // printed straight onto the page's paper: white in the art leaves the canvas empty, the ink multiplies exactly
     float m = min(min(c.r, c.g), c.b);
     o = vec4(uPaper * (c - m) * a, (1.0 - m) * a);
@@ -452,8 +467,10 @@ function makeFlood(canvas) {
 
 // ---------- The engine ----------
 
-export function createInk({ canvas, floodCanvas, reduce = false, fine = true, onLost }) {
-  const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: true, powerPreference: "high-performance" });
+export function createInk({ canvas, floodCanvas, reduce = false, fine = true, beforeFrame, onLost }) {
+  // On sharp (2x and up) screens the edges are already fine, so skip multisampling: it would cost the
+  // graphics chip four times the work on every frame of scrolling for no visible gain.
+  const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: (devicePixelRatio || 1) < 1.75, powerPreference: "high-performance" });
   if (!gl) return null;
   const flood = makeFlood(floodCanvas);
   if (!flood) return null;
@@ -719,6 +736,7 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
   // ---------- Planes: the page's pictures ----------
   let planes = [];
   let tone = "paper";
+  let dark = false;
   const ptr = { x: -1, y: -1, on: false, type: "mouse" };
   let wetZones = [];
 
@@ -728,20 +746,33 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
     sheet: { wet: 0, mul: 0, grain: 0.04, light: 1 },
   };
 
+  // Where a cropped picture is anchored, from its CSS object-position ("50% 70%" -> [0.5, 0.7])
+  const posOf = (el) => {
+    const m = /(-?[\d.]+)%\s+(-?[\d.]+)%/.exec(getComputedStyle(el).objectPosition || "");
+    return m ? [clamp(+m[1] / 100, 0, 1), clamp(+m[2] / 100, 0, 1)] : [0.5, 0.5];
+  };
+
   const scan = (root) => {
     for (const el of root.querySelectorAll("img[data-gl]")) {
       if (planes.some((p) => p.el === el)) continue;
       const kind = kinds[el.dataset.gl] ? el.dataset.gl : "card";
+      // On touch screens the page scrolls on its own thread and a picture drawn in WebGL trails it by a
+      // frame or two, so the small cards stay plain, perfectly still <img> tags there.
+      if (kind === "card" && !fine) continue;
       const src = abs(el.currentSrc || el.src);
       const pl = {
         el, kind, src,
         low: el.dataset.low ? abs(el.dataset.low) : null,
         fade: el.dataset.fade ? el.dataset.fade.split(",").map(Number) : [0, 0, 0, 0],
+        pos: posOf(el),
         loupe: "loupe" in el.dataset && fine,
-        r: null, bowX: 0, bowY: 0, hover: 0, zoom: 1, rx: 0, ry: 0, alpha: 1, hold: false, shown: false, enter: 0,
+        r: null, bowX: 0, bowY: 0, hover: 0, soak: 0, zoom: 1, rx: 0, ry: 0, alpha: 1, hold: false, shown: false, enter: 0,
+        link: el.closest("a"), list: el.closest("ol, ul"),
       };
       if (el.complete && el.naturalWidth) texture(src, el);
-      else el.addEventListener("load", () => texture(src, el), { once: true });
+      // (Before it loads, a picture with a srcset doesn't know yet which file it will pick, so ask again
+      // once it has: otherwise the biggest file would be fetched a second time just for WebGL.)
+      else el.addEventListener("load", () => { pl.src = abs(el.currentSrc || el.src); texture(pl.src, el); }, { once: true });
       if (pl.low) texture(pl.low);
       planes.push(pl);
     }
@@ -790,7 +821,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
       if (!d) return 0;
       const ra = r.width / r.height, ia = rec.w / rec.h;
       const sx = ra > ia ? 1 : ra / ia, sy = ra > ia ? ia / ra : 1;
-      const u = ((x - r.left) / r.width - 0.5) * sx + 0.5, v = ((y - r.top) / r.height - 0.5) * sy + 0.5;
+      const u = ((x - r.left) / r.width - 0.5) * sx + 0.5 + (pl.pos[0] - 0.5) * (1 - sx);
+      const v = ((y - r.top) / r.height - 0.5) * sy + 0.5 + (pl.pos[1] - 0.5) * (1 - sy);
       const i = clamp(Math.floor(v * d.h), 0, d.h - 1) * d.w + clamp(Math.floor(u * d.w), 0, d.w - 1);
       const fadeL = pl.fade[0] ? clamp((x - r.left) / r.width / pl.fade[0], 0, 1) : 1;
       return (d.g[i] / 255) * fadeL;
@@ -822,7 +854,9 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
   addEventListener("touchend", () => { ptr.on = false; }, { passive: true });
   document.addEventListener("pointerleave", () => { ptr.on = false; wake(); });
   addEventListener("scroll", () => wake(), { passive: true });
-  addEventListener("resize", () => { wake(); dirty = true; });
+  addEventListener("focusin", () => wake());
+  addEventListener("focusout", () => wake());
+  addEventListener("resize", () => { for (const pl of planes) pl.pos = posOf(pl.el); wake(); dirty = true; });
 
   // ---------- The shop wall ----------
   const wall = makeWall();
@@ -1095,6 +1129,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
     gl.uniform1f(u.uMul, o.mul || 0);
     const f = o.fade || [0, 0, 0, 0];
     gl.uniform4f(u.uFade, f[0], f[1], f[2], f[3]);
+    const ps = o.pos || [0.5, 0.5];
+    gl.uniform2f(u.uPos, ps[0], ps[1]);
     gl.uniform1f(u.uAlpha, o.alpha == null ? 1 : o.alpha);
     gl.uniform1f(u.uLight, o.light || 0);
     gl.uniform1f(u.uGrain, o.grain || 0);
@@ -1102,6 +1138,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
     gl.uniform2f(u.uLoupeUv, o.loupeUv ? o.loupeUv[0] : 0.5, o.loupeUv ? o.loupeUv[1] : 0.5);
     gl.uniform1f(u.uLoupeZ, 2.6);
     gl.uniform1f(u.uDim, o.dim || 0);
+    gl.uniform1f(u.uSoak, o.soak || 0);
+    gl.uniform1f(u.uBlur, o.blur || 0);
     gl.bindVertexArray(GRID.vao);
     gl.drawElements(gl.TRIANGLES, GRID.count, gl.UNSIGNED_SHORT, 0);
   };
@@ -1144,6 +1182,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
     const dt = Math.min(0.033, Math.max(0.001, (t - last) / 1000));
     last = t;
     if (document.hidden) return;
+    // the smooth wheel scroll takes its step first, so everything below measures the page where it will be shown
+    if (beforeFrame) beforeFrame(t);
     if (resize()) dirty = true;
     const sy = scrollY;
     const shift = sy - lastScroll;
@@ -1182,19 +1222,31 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
-    // shadows first, under the sheets
+    // Pointing at a card, or tabbing to it, brings it forward: it lifts off the page and tilts under the
+    // pointer, and the other cards in its grid soak back into the paper (21st.dev's Focus Cards and Tilt).
+    let lead = null;
     for (const pl of planes) {
-      if (pl.kind !== "sheet" || pl.hold || !pl.r || !visible(pl.r)) continue;
-      const rec = pick(pl);
-      if (!rec) continue;
-      shadowDraw(pl.r, { dx: 16 - pl.ry * 60, dy: 26 + pl.rx * 40, blur: Math.max(14, pl.r.width * 0.035), a: 0.3 * pl.alpha * fk });
+      if (pl.kind === "card" && pl.link && pl.r && (pl.link.matches(":hover") || pl.link.matches(":focus-visible"))) { lead = pl; break; }
+    }
+
+    // shadows first, under the sheets (and under a lifted card)
+    for (const pl of planes) {
+      if (pl.hold || !pl.r || !visible(pl.r)) continue;
+      if (pl.kind === "sheet") {
+        if (!pick(pl)) continue;
+        shadowDraw(pl.r, { dx: 16 - pl.ry * 60, dy: 26 + pl.rx * 40, blur: Math.max(14, pl.r.width * 0.035), a: 0.3 * pl.alpha * fk });
+      } else if (pl.kind === "card" && pl.hover > 0.01 && pl.shown) {
+        shadowDraw(pl.r, { dx: 8 - pl.ry * 50, dy: 14 + pl.rx * 40, blur: Math.max(10, pl.r.width * 0.035), a: 0.24 * pl.hover * fk });
+      }
     }
 
     const u = P.plane.u;
     gl.useProgram(P.plane.p);
     gl.uniform2f(u.uView, W, H);
     gl.uniform1f(u.uD, persp);
-    gl.uniform3f(u.uPaper, PAPER[0], PAPER[1], PAPER[2]);
+    const bg = dark ? SLATE : PAPER;
+    gl.uniform3f(u.uPaper, bg[0], bg[1], bg[2]);
+    gl.uniform1f(u.uNeg, dark ? 1 : 0);
     gl.uniform1i(u.uTex, 0);
     gl.uniform1i(u.uVel, 1);
     gl.activeTexture(gl.TEXTURE1);
@@ -1207,10 +1259,24 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
       if (!rec) continue;
       const k = kinds[pl.kind];
       const inside = ptr.on && ptr.x >= r.left && ptr.x <= r.right && ptr.y >= r.top && ptr.y <= r.bottom;
-      const o = { wet: k.wet, mul: k.mul, grain: k.grain, light: k.light, fade: pl.fade, alpha: fk };
+      const o = { wet: k.wet, mul: k.mul, grain: k.grain, light: k.light, fade: pl.fade, pos: pl.pos, alpha: fk };
       if (pl.kind === "card") {
-        pl.hover = lerp(pl.hover, inside && ptr.type === "mouse" ? 1 : 0, 0.12);
-        o.zoom = 1 + pl.hover * 0.05;
+        const on = pl === lead;
+        pl.hover = lerp(pl.hover, on ? 1 : 0, 0.12);
+        pl.soak = lerp(pl.soak, lead && !on && lead.list === pl.list ? 1 : 0, 0.1);
+        // the side under the pointer presses in, up to about 7 degrees
+        let tx = 0, ty = 0;
+        if (on && inside && !reduce && ptr.on && ptr.type === "mouse") {
+          tx = -((ptr.y - r.top) / r.height - 0.5) * 0.24;
+          ty = ((ptr.x - r.left) / r.width - 0.5) * 0.24;
+        }
+        pl.rx = lerp(pl.rx, tx, 0.1);
+        pl.ry = lerp(pl.ry, ty, 0.1);
+        o.rx = pl.rx; o.ry = pl.ry;
+        o.z = reduce ? 0 : pl.hover * 28;
+        o.zoom = 1 + pl.hover * 0.03;
+        o.soak = pl.soak * 0.55;
+        o.blur = pl.soak * 1.6;
         o.bowX = pl.bowX; o.bowY = pl.bowY;
       } else if (pl.kind === "sheet") {
         // the sheet leans away from the pointer, and turns to face you when you look closely
@@ -1279,7 +1345,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
     if (hi && hi.ok) return hi;
     const lo = pl.low && cache.get(pl.low);
     if (lo && lo.ok) return lo;
-    if (!hi) texture(pl.src, pl.el);
+    // (a picture still loading is left to its own load event, which knows which file the srcset chose)
+    if (!hi && pl.el.complete) { pl.src = abs(pl.el.currentSrc || pl.el.src); texture(pl.src, pl.el); }
     return null;
   };
 
@@ -1298,6 +1365,8 @@ export function createInk({ canvas, floodCanvas, reduce = false, fine = true, on
     clear() { clear(); },
     settle() { evict(); },
     setTone(t) { tone = t; dirty = true; },
+    // light or dark: the page under the pictures, for what soaks into it and the art printed onto it
+    setTheme(t) { dark = t === "dark"; dirty = true; wake(400); },
     fadeOut(ms = 220) { fade = { t0: now(), ms }; wake(ms + 200); },
     cover: (x, y) => flood.cover(x, y),
     uncover: () => flood.uncover(),
