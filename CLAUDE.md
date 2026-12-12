@@ -19,6 +19,10 @@ Update this section when any of it changes.
   - Whether one shipping fee per order is right, and a contact email for the store.
 - **Copies:** GitHub (`ASIMCODER123/asim`, branch `claude/exciting-ride-jhpbjg`) has everything except `public/print/`. asim's `kami-store.zip` has everything, print files included, but no git history, so older versions (like the four design options in c5b37db) are only on GitHub.
 
+## Side project: chess coach
+
+`chess/index.html` is a separate project, unrelated to the store: a chess trainer asim plays in the browser against a weak, human-like bot (about 200 rating), with a coach that explains and rates every move. It's one self-contained file (rules, engine, bot and coach all inline; the engine runs in a Web Worker). Preview with `python3 -m http.server` in `chess/`. The private Claude page "Chess coach" is a copy of it.
+
 ## Preview
 
 - `python3 tools/serve.py` serves `public/` at http://localhost:8000 with caching off, so edits show on reload.
