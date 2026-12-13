@@ -160,7 +160,7 @@ void main() {
   float spec = pow(max(dot(reflect(-L, n), vec3(0.0, 0.0, 1.0)), 0.0), 28.0);
   a *= 0.9 + 0.1 * hash(floor(gl_FragCoord.xy * 0.5));
   a = min(a * uAmt, 0.96);
-  vec3 c = vec3(0.012, 0.012, 0.016) * a + vec3(spec * 0.42 * a);
+  vec3 c = vec3(0.016, 0.015, 0.011) * a + vec3(spec * 0.42 * a);
   o = vec4(c, a);
 }`;
 
@@ -281,7 +281,7 @@ void main() {
   }
 }`;
 
-// A soft shadow under a sheet: a blurred rectangle of ink-black.
+// A soft shadow under a sheet: a blurred rectangle of warm ink, tinted like the paper it falls on.
 const FS_SHADOW = `#version 300 es
 precision highp float;
 in vec2 vUv;
@@ -295,7 +295,7 @@ void main() {
   vec2 q = abs(p) - uHalf;
   float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
   float a = uA * (1.0 - smoothstep(-uBlur, uBlur, d));
-  o = vec4(0.0, 0.0, 0.0, a);
+  o = vec4(vec3(0.075, 0.06, 0.032) * a, a);
 }`;
 
 // The flood: ink blooms out from a point with a ragged, bleeding edge, then falls away down the screen.
