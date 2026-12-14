@@ -11,11 +11,12 @@ An online store for asim's own manga and ink-style motivational quote prints. as
 - **Don't advertise the shipping fee.** On 11 December 2026 asim asked for the fee to come off the new site's Shipping and home pages (it was "Free in Australia. A$15 to the world." in huge letters). It still shows where buyers pick shipping: print pages, the basket and Stripe's checkout.
 - **No Israel.** asim asked to take Israel off the countries the store ships to (11 December 2026). It's out of the `"world"` zone in `products.json` (so checkout won't offer it) and out of `REGIONS` in `public/new/app.js`. 55 countries are left.
 
-## Where things stand (11 December 2026)
+## Where things stand (14 December 2026)
 
 Update this section when any of it changes.
 
 - **Latest work:** the new site in `public/new/` (see "New site" below). asim prefers it to the Indigo look but hasn't yet said to make it the real site, so the real pages still use the Indigo look.
+- **Shop options (14 December 2026):** asim asked for the shop redesigned in ten different looks to choose from, some simple and some fully 3D. They're in `public/new/options/` (see "Ten shop designs" below). Waiting for asim to pick one.
 - **Catalog:** 30 prints. asim's December 2026 upload (`IMG_5689.zip`) added Nos. 15 to 30 and a sharp file for No. 14, Another Day. The six low-res prints were AI-upscaled (see "Low-res posters" under Before launch).
 - **Waiting on asim:**
   - A copy of the written permission for the art, kept safe before launch (see "Artwork rights" under Before launch).
@@ -165,6 +166,28 @@ asim turned down the Indigo look and four 3D design options as "not eye catching
   2. Stripe sends buyers back to `thanks.html`, `poster.html#<slug>` and, from a basket, `/#basket` (set in `api/checkout.js`; `/#basket` only works once the new site is at the top). Keep `thanks.html` and `poster.html` as tiny pages that forward to `/#thanks` (which empties the basket) and `/#<slug>`, and make `404.html` forward to the not-found page.
   3. Redraw the share pictures (`img/<slug>-og.jpg`, made by `tools/share_images.js`) in the new look.
   4. Rewrite `tools/site_test.js` for the new pages, and rewrite this file's design sections to match.
+
+## Ten shop designs (waiting for asim to pick)
+
+asim asked for "several options to choose from": the shop redesigned in 10 aesthetics, following the design plugins (ui-ux-pro-max, frontend-design, unslop), not overdone, five simple but eye catching and five fully 3D, all smooth at 60fps (14 December 2026). They live in `public/new/options/` and don't touch the real pages or the new site.
+
+- **One page, ten designs:** `options/index.html` opens on an overview (a picture of each, from `options/thumbs/`), and `#index`, `#handscroll` and so on open one. The pill at the bottom flips to the previous or next design.
+- **Shared kit (`kit.js`):** the catalog (from `products.json`), a quick view every design opens (themed by the design's `--qv-*` CSS variables; "Add to basket" writes the real basket, `kami-bag`), a frame loop that sleeps when nothing moves and pauses in hidden tabs, drag with fling, wheel helpers and small WebGL helpers. Each design is one file, `oNN-<id>.js`, that only touches its own element, so the chosen one can move into the real shop on its own.
+- **The five simple ones:**
+  - 01 Index (`index`): a Swiss numbered list in Instrument Sans; pointing at a title brings its print along with the pointer. Phones show a small picture on each row.
+  - 02 Handscroll (`handscroll`): an emaki. The prints run sideways along one paper scroll with vertical Shippori Mincho titles and red seals; the wheel unrolls it, touch and trackpads scroll it natively.
+  - 03 Poster board (`posterboard`): neubrutalism. Yellow wall, thick black outlines, hard shadows, red price tags, Anton; "By number" and "A to Z" slide the posters to their new places.
+  - 04 After hours (`afterhours`): the gallery with the lights off; the pointer is a torch (on phones the light sits mid-screen and prints scroll through it). A "Room lights" switch turns everything on.
+  - 05 One at a time (`one`): a whole screen per print with snap scrolling, a huge red No. in Bricolage Grotesque, and Add to basket right there.
+- **The five 3D ones:**
+  - 06 Print crate (`crate`, CSS 3D): the prints stand in a black crate like records; scroll, drag or arrow keys flip through, and the front print lifts out.
+  - 07 Drying line (`line`, WebGL): prints pegged on lines across a dark wall; the paper bows in a light breeze and swings when you drag. Soft shadows on the wall.
+  - 08 Ring (`ring`, WebGL): every print curved onto one big ring; drag, scroll or arrow keys spin it and it settles on the nearest print. Far prints show their paper backs.
+  - 09 Corridor (`corridor`, CSS 3D): a dark green gallery corridor; the page's own scroll walks you past the prints, with fog in the distance.
+  - 10 Folding screen (`screen`, CSS 3D): a long byobu in black lacquer frames; panels open flat as they reach the middle and stay folded further away. It unfolds once on opening.
+- **Smoothness:** only transforms, opacity and WebGL change per frame. Measured in headless Chrome (software rendering, 1280 × 800) while scrolling or dragging: the eight CSS designs hold 16.7 ms frames with under 2 ms of main-thread work per frame. The two WebGL ones are limited by the software renderer's pixel fill there (33 ms at full size, 16.7 ms at 480 × 300, under 0.3 ms of script per frame), so they need a real GPU, which every phone and laptop has.
+- **Checks (by hand, no test file yet):** every design opens a print with the keyboard and by tapping on a phone, adds to the basket, closes with Escape and returns focus; no sideways scrolling on desktop or phone; runs with reduced motion; `?nogl` gives the WebGL ones a plain grid or rows.
+- **When asim picks one:** move its file into the new site as the `#shop` page (keep the quick view or link to the print pages), keep its fallbacks, and delete `public/new/options/`.
 
 ## Checks
 
