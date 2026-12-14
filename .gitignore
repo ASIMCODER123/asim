@@ -7,3 +7,6 @@ __pycache__/
 # Full-size print files: kept out of GitHub while the repository is public.
 # Remove this line once the repository is private, then commit them.
 public/print/
+
+# Real-ESRGAN model downloaded by tools/upscale.py
+tools/.models/

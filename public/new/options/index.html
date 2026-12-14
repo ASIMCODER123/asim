@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="kami-base" content="../../">
+<meta name="robots" content="noindex">
+<title>KAMI | Ten shop designs</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<style>
+/* The frame around the ten designs: an overview, a switcher at the bottom and the quick view. It stays
+   plain and grey on purpose, so it doesn't take sides between the designs. */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 400 16px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1c1c1b; background: #f1f0ec; }
+img { display: block; max-width: 100%; height: auto; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
+.sr { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.opt-err { padding: 120px 24px; text-align: center; }
+
+/* Overview */
+.ov { max-width: 1440px; margin: 0 auto; padding: 64px 32px 96px; }
+.ov-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px 48px; align-items: end; margin-bottom: 48px; }
+.ov-head h1 { margin: 0; font-size: clamp(40px, 5vw, 72px); font-weight: 500; line-height: 1; letter-spacing: -.02em; outline: none; }
+.ov-head p { margin: 0; max-width: 44ch; color: #55554f; font-size: 17px; }
+.ov-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 40px 24px; }
+.ov-list a { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: baseline; color: inherit; text-decoration: none; }
+.ov-img { grid-column: 1 / -1; aspect-ratio: 8 / 5; margin-bottom: 12px; border-radius: 10px; overflow: hidden; background: #e2e0da; box-shadow: 0 1px 2px rgba(0,0,0,.06); transition: transform .18s cubic-bezier(.22, 1, .36, 1), box-shadow .18s; }
+.ov-img img { width: 100%; height: 100%; object-fit: cover; }
+.ov-list a:hover .ov-img { transform: translateY(-3px); box-shadow: 0 8px 24px rgba(0,0,0,.1); }
+.ov-n { font-variant-numeric: tabular-nums; color: #8a8a83; font-size: 14px; }
+.ov-list b { font-weight: 500; font-size: 18px; }
+.ov-k { font-size: 13px; color: #55554f; border: 1px solid rgba(0,0,0,.14); border-radius: 6px; padding: 1px 8px; }
+.ov-line { grid-column: 1 / -1; color: #55554f; font-size: 15px; }
+@media (max-width: 720px) {
+  .ov { padding: 40px 20px 80px; }
+  .ov-head { grid-template-columns: minmax(0, 1fr); margin-bottom: 32px; }
+}
+
+/* Switcher */
+#switch { position: fixed; z-index: 90; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; align-items: center; gap: 2px; height: 44px; padding: 0 4px; border-radius: 22px; background: rgba(28, 28, 27, .92); color: #f1f0ec; box-shadow: 0 8px 24px rgba(0,0,0,.18); font-size: 14px; white-space: nowrap; }
+#switch[hidden] { display: none; }
+#switch a { color: inherit; text-decoration: none; display: grid; place-items: center; height: 36px; border-radius: 18px; transition: background-color .15s; }
+#switch a:hover { background: rgba(255,255,255,.12); }
+#switch [data-prev], #switch [data-next] { width: 36px; }
+#switch svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+#switch [data-all] { padding: 0 12px; }
+#switch [data-name] { font-variant-numeric: tabular-nums; }
+#switch :focus-visible { outline-color: #f1f0ec; outline-offset: -2px; }
+
+/* Quick view: every design sets its own --qv-* on its root */
+.qv { --qv-bg: #fff; --qv-fg: #1c1c1b; --qv-fg2: #5c5c56; --qv-line: rgba(0,0,0,.1); --qv-font: system-ui, sans-serif; --qv-display: var(--qv-font); --qv-dsize: 40px; --qv-dcase: none; --qv-radius: 12px; --qv-btn-bg: #1c1c1b; --qv-btn-fg: #fff; --qv-btn-radius: 8px; --qv-shadow: 0 24px 64px rgba(0,0,0,.24); position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 24px; font-family: var(--qv-font); }
+.qv[hidden] { display: none; }
+.qv-back { position: absolute; inset: 0; background: rgba(10, 10, 9, .56); opacity: 0; transition: opacity .2s; }
+.qv-box { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); width: min(1040px, 100%); max-height: calc(100dvh - 48px); overflow: auto; background: var(--qv-bg); color: var(--qv-fg); border-radius: var(--qv-radius); box-shadow: var(--qv-shadow); opacity: 0; transform: translateY(10px); transition: opacity .24s cubic-bezier(.22, 1, .36, 1), transform .32s cubic-bezier(.22, 1, .36, 1); }
+.qv.in .qv-back { opacity: 1; }
+.qv.in .qv-box { opacity: 1; transform: none; }
+.qv-img { aspect-ratio: 1; background: #fff; }
+.qv-img img { width: 100%; height: 100%; object-fit: cover; }
+.qv-text { display: flex; flex-direction: column; justify-content: center; gap: 16px; padding: 48px 40px; }
+.qv-no { margin: 0; font-size: 14px; color: var(--qv-fg2); font-variant-numeric: tabular-nums; }
+.qv-t { margin: 0; font: 400 var(--qv-dsize)/1 var(--qv-display); text-transform: var(--qv-dcase); }
+.qv-q { margin: 0; font-size: 18px; line-height: 1.5; color: var(--qv-fg2); max-width: 36ch; }
+.qv-meta { margin: 8px 0 0; display: flex; justify-content: space-between; padding-top: 16px; border-top: 1px solid var(--qv-line); font-variant-numeric: tabular-nums; }
+.qv-price { font-weight: 500; }
+.qv-buy { height: 48px; border: 0; border-radius: var(--qv-btn-radius); background: var(--qv-btn-bg); color: var(--qv-btn-fg); font-weight: 500; cursor: pointer; transition: transform .12s, opacity .15s; }
+.qv-buy:hover { opacity: .88; }
+.qv-buy:active { transform: scale(.98); }
+.qv-note { margin: 0; min-height: 1.5em; font-size: 14px; color: var(--qv-fg2); }
+.qv-x { position: absolute; top: 12px; right: 12px; z-index: 1; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 20px; background: var(--qv-bg); color: var(--qv-fg); cursor: pointer; }
+.qv-x svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; }
+@media (max-width: 720px) {
+  .qv { padding: 0; align-items: end; }
+  .qv-box { grid-template-columns: minmax(0, 1fr); max-height: 92dvh; border-radius: var(--qv-radius) var(--qv-radius) 0 0; }
+  .qv-img { aspect-ratio: auto; max-height: 52dvh; }
+  .qv-img img { aspect-ratio: 1; max-height: 52dvh; margin: 0 auto; width: auto; }
+  .qv-text { padding: 24px 20px 32px; gap: 12px; }
+  .qv-t { font-size: calc(var(--qv-dsize) * .8); }
+}
+html.qv-open { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  .qv-back, .qv-box, .ov-img { transition: none; }
+}
+</style>
+</head>
+<body class="is-overview">
+<main id="stage"></main>
+<nav id="switch" aria-label="Designs" hidden>
+  <a data-prev href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+  <a data-all href="#" aria-label="All designs"><span data-name></span></a>
+  <a data-next href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a>
+</nav>
+<noscript><p class="opt-err">These designs need JavaScript.</p></noscript>
+<script src="kit.js"></script>
+<script src="o01-index.js"></script>
+<script src="o02-handscroll.js"></script>
+<script src="o03-posterboard.js"></script>
+<script src="o04-afterhours.js"></script>
+<script src="o05-one.js"></script>
+<script src="o06-crate.js"></script>
+<script src="o07-line.js"></script>
+<script src="o08-ring.js"></script>
+<script src="o09-corridor.js"></script>
+<script src="o10-screen.js"></script>
+<script>KIT.start();</script>
+</body>
+</html>
