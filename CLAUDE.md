@@ -16,7 +16,7 @@ An online store for asim's own manga and ink-style motivational quote prints. as
 Update this section when any of it changes.
 
 - **Latest work:** the new site in `public/new/` (see "New site" below). asim prefers it to the Indigo look but hasn't yet said to make it the real site, so the real pages still use the Indigo look.
-- **Shop options (14 December 2026):** asim asked for the shop redesigned in ten different looks to choose from, some simple and some fully 3D. They're in `public/new/options/` (see "Ten shop designs" below). Waiting for asim to pick one.
+- **Three full sites (14 December 2026):** asim turned down the ten shop designs ("I wanted proper website with multiple pages and section and to look professional like an apple website") and chose three complete multi-page sites in different professional styles. They're in `public/sites/` (see "Three full sites" below), each with a private Claude preview. Waiting for asim to pick one.
 - **Catalog:** 30 prints. asim's December 2026 upload (`IMG_5689.zip`) added Nos. 15 to 30 and a sharp file for No. 14, Another Day. The six low-res prints were AI-upscaled (see "Low-res posters" under Before launch).
 - **Waiting on asim:**
   - A copy of the written permission for the art, kept safe before launch (see "Artwork rights" under Before launch).
@@ -29,6 +29,7 @@ Update this section when any of it changes.
 - `python3 tools/serve.py` serves `public/` at http://localhost:8000 with caching off, so edits show on reload.
   - `.claude/launch.json` runs the same server for the desktop app's preview.
   - On Windows, use `py tools/serve.py` if `python3` isn't found, and update `launch.json` to match.
+  - The three full sites are at http://localhost:8000/sites/clean/, `/sites/gallery/` and `/sites/sport/`.
 - The Buy button can't work locally because it needs Vercel and Stripe. Instead it shows a short message, which is expected.
 
 ## How it fits together
@@ -167,27 +168,19 @@ asim turned down the Indigo look and four 3D design options as "not eye catching
   3. Redraw the share pictures (`img/<slug>-og.jpg`, made by `tools/share_images.js`) in the new look.
   4. Rewrite `tools/site_test.js` for the new pages, and rewrite this file's design sections to match.
 
-## Ten shop designs (waiting for asim to pick)
+## Three full sites (waiting for asim to pick)
 
-asim asked for "several options to choose from": the shop redesigned in 10 aesthetics, following the design plugins (ui-ux-pro-max, frontend-design, unslop), not overdone, five simple but eye catching and five fully 3D, all smooth at 60fps (14 December 2026). They live in `public/new/options/` and don't touch the real pages or the new site.
+asim turned down the ten one-page shop designs (14 December 2026) as "horrible": they wanted proper websites with multiple pages and sections that look professional, "like an apple website". On the decision card asim chose three full sites, the Apple-like one first. They live in `public/sites/` and don't touch the real pages or `public/new/`. The ten rejected designs are still in `public/new/options/` (commit 84085a1); delete that folder once asim picks a site.
 
-- **One page, ten designs:** `options/index.html` opens on an overview (a picture of each, from `options/thumbs/`), and `#index`, `#handscroll` and so on open one. The pill at the bottom flips to the previous or next design.
-- **Shared kit (`kit.js`):** the catalog (from `products.json`), a quick view every design opens (themed by the design's `--qv-*` CSS variables; "Add to basket" writes the real basket, `kami-bag`), a frame loop that sleeps when nothing moves and pauses in hidden tabs, drag with fling, wheel helpers and small WebGL helpers. Each design is one file, `oNN-<id>.js`, that only touches its own element, so the chosen one can move into the real shop on its own.
-- **The five simple ones:**
-  - 01 Index (`index`): a Swiss numbered list in Instrument Sans; pointing at a title brings its print along with the pointer. Phones show a small picture on each row.
-  - 02 Handscroll (`handscroll`): an emaki. The prints run sideways along one paper scroll with vertical Shippori Mincho titles and red seals; the wheel unrolls it, touch and trackpads scroll it natively.
-  - 03 Poster board (`posterboard`): neubrutalism. Yellow wall, thick black outlines, hard shadows, red price tags, Anton; "By number" and "A to Z" slide the posters to their new places.
-  - 04 After hours (`afterhours`): the gallery with the lights off; the pointer is a torch (on phones the light sits mid-screen and prints scroll through it). A "Room lights" switch turns everything on.
-  - 05 One at a time (`one`): a whole screen per print with snap scrolling, a huge red No. in Bricolage Grotesque, and Add to basket right there.
-- **The five 3D ones:**
-  - 06 Print crate (`crate`, CSS 3D): the prints stand in a black crate like records; scroll, drag or arrow keys flip through, and the front print lifts out.
-  - 07 Drying line (`line`, WebGL): prints pegged on lines across a dark wall; the paper bows in a light breeze and swings when you drag. Soft shadows on the wall.
-  - 08 Ring (`ring`, WebGL): every print curved onto one big ring; drag, scroll or arrow keys spin it and it settles on the nearest print. Far prints show their paper backs.
-  - 09 Corridor (`corridor`, CSS 3D): a dark green gallery corridor; the page's own scroll walks you past the prints, with fog in the distance.
-  - 10 Folding screen (`screen`, CSS 3D): a long byobu in black lacquer frames; panels open flat as they reach the middle and stay folded further away. It unfolds once on opening.
-- **Smoothness:** only transforms, opacity and WebGL change per frame. Measured in headless Chrome (software rendering, 1280 × 800) while scrolling or dragging: the eight CSS designs hold 16.7 ms frames with under 2 ms of main-thread work per frame. The two WebGL ones are limited by the software renderer's pixel fill there (33 ms at full size, 16.7 ms at 480 × 300, under 0.3 ms of script per frame), so they need a real GPU, which every phone and laptop has.
-- **Checks (by hand, no test file yet):** every design opens a print with the keyboard and by tapping on a phone, adds to the basket, closes with Escape and returns focus; no sideways scrolling on desktop or phone; runs with reduced motion; `?nogl` gives the WebGL ones a plain grid or rows.
-- **When asim picks one:** move its file into the new site as the `#shop` page (keep the quick view or link to the print pages), keep its fallbacks, and delete `public/new/options/`.
+- **Pages in every site:** `index.html` (home with real sections), `shop.html`, `print.html#<slug>`, `bag.html`, `about.html`, `shipping.html`, `thanks.html`, plus a not-found state for unknown prints. Each page is a thin shell (`<body data-page="…"><main id="main">`); the site's `site.js` adds the header and footer and draws the page once the catalog loads.
+- **Shared logic, `public/sites/core.js` (`window.KAMI`):** catalog from `products.json`, the bag (`kami-bag`, up to 10 of each print), shipping zones, countries and delivery estimates (`kami-ship`, `kami-country`), checkout (`api/checkout`, the same `{items, ship}` / `{slug, ship}` calls as the new site), picture srcsets, questions and answers, scroll and reveal helpers. `kami-base` is `../../` in the repo.
+- **Site 1, `clean/` (Apple-like):** white and light grey, Inter, red pill buttons. Home: a fan of three prints that spreads as you scroll, "A closer look" cards, a black close-up section, tiles, a shelf of all 30, "See it on your wall" (a room to scale with a print picker) and questions.
+- **Site 2, `gallery/` (dark gallery):** black, Shippori Mincho and Hanken Grotesk, white square buttons, red only in the seal. Home: six prints lit one at a time like an exhibition, "From the collection", a verse with No. 10's art, steps, a night room, the print's specs, questions. Shop has Grid and Large views.
+- **Site 3, `sport/` (bold sports-brand style):** white with grey product tiles, Big Shoulders Display capitals and Barlow, black pill buttons, a strip on top, a header that hides on scroll down, a quick "Add to bag" on each card and an "Added to bag" toast. Shop filters by style: `COLOUR` in `site.js` lists the 7 colour prints (measured from the pictures); the other 23 are "Black ink". Size guide draws the print to scale beside an A4 sheet and a record sleeve.
+- **Rules kept in all three:** no shipping fee on the home or shipping pages (only on print pages and in the bag), no Israel, plain copy with no slogans, no manga titles or artist named, @iwm10kami_ for damaged prints until there's an email.
+- **Checks:** a Playwright script (kept outside the repo) ran 46 checks per site: every page at desktop, tablet and phone with no sideways scroll or script errors, add to bag, quantities and totals, the A$15 fee for the UK, country required for the rest of the world, search, sort, shipping country, thanks empties the bag, the phone menu, reduced motion. All three passed 46 of 46, and scrolling held 16.7 ms frames (60fps) with no long tasks on every page measured.
+- **Previews (private, owner only):** "KAMI site 1: clean" (slug f10c5ec9-987a-4b8e-80a0-777fdd47bab1), "KAMI site 2: gallery" (843c6091-1145-418e-8d1a-f0ff6af4d6ce), "KAMI site 3: sport" (c72c2359-383b-4979-a931-90cdaad594ec). Each is the site's folder flattened with `core.js` beside it, `kami-base` set to `./`, `products.json`, the `img/<slug>.webp` and `-sm.webp` pictures and the `new/media/` crops it uses. Republish changed files with `publish_files`.
+- **When asim picks one:** move that folder (and `core.js`) to the top of `public/` with `kami-base` set to `./`, retire `build_html.py`, `styles.css`, `motion.js`, `sheet.js` and `public/new/`, keep `thanks.html` and `poster.html` working for Stripe's return links (`poster.html#<slug>` should forward to `print.html#<slug>`), point `api/checkout.js`'s basket return at `bag.html`, redraw the share pictures, rewrite `tools/site_test.js`, and delete the other two sites.
 
 ## Checks
 
