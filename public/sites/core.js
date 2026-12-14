@@ -135,6 +135,25 @@
     return { text };
   };
 
+
+  // ---------- Shared pieces for the page code ----------
+  K.MAKE_DAYS = `${K.MAKE[0]} to ${K.MAKE[1]} business days`;
+  K.href = (p) => `print.html#${encodeURIComponent(p.slug)}`;
+  // A print's picture, with the 1400 px file where the screen needs it
+  K.img = (p, sizes, { lazy = true, alt = true, cls = "" } = {}) =>
+    `<img${cls ? ` class="${cls}"` : ""} src="${K.pic(p.slug)}" srcset="${K.pic(p.slug)} 700w, ${K.pic(p.slug, true)} 1400w" sizes="${sizes}" alt="${alt ? `${esc(p.title)}, print No. ${p.no}` : ""}" width="700" height="700"${lazy ? ' loading="lazy"' : ""} decoding="async">`;
+  // The prints that lead the pages: the featured ones, then the rest of the home page list
+  K.picks = () => [...new Set([...(K.cat.featured || []), ...(K.cat.hero || [])])].filter((s) => K.bySlug.has(s)).map((s) => K.bySlug.get(s));
+  K.questions = () => ({
+    time: ["How long will my print take?", `Prints are usually made within ${K.MAKE_DAYS} of your order. Most arrive within 5 to 8 business days in Australia and 5 to 12 business days elsewhere. You'll get a tracking link by email once it ships.`],
+    where: ["Where do you ship?", "Australia, the US, the UK, Canada, New Zealand, most of Europe and much of Asia. Your print is made in or near your country, so it doesn't fly halfway around the world."],
+    size: ["What size and paper are the prints?", `Every print is 30 × 30 cm (12 × 12 in) on ${K.PAPER} with a soft, non-reflective finish. Prints come unframed and fit a standard 30 × 30 cm square frame.`],
+    more: ["Can I order more than one print?", "Yes. Add as many as you like to your bag and check out once. Each print may come in its own tube."],
+    damaged: ["What if it arrives damaged?", `Send a photo to <a href="${K.IG.url}" rel="noopener">${K.IG.handle}</a> on Instagram within 14 days of delivery and we'll print and send a new one at no cost. Because every print is made to order, we can't take returns for a change of mind.`],
+    pay: ["How do I pay?", "Checkout is handled by Stripe, so you can pay by card and your card details never reach KAMI."],
+  });
+  K.countryOptions = (sel) => K.countries().map(([c, n]) => `<option value="${esc(c)}"${c === sel ? " selected" : ""}>${esc(n)}</option>`).join("");
+
   // ---------- Small motion helpers ----------
   // Elements with [data-reveal] fade up once as they come into view (instantly with reduced motion)
   K.reveal = (rootEl = doc) => {
