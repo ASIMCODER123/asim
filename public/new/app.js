@@ -240,7 +240,7 @@ const roomHTML = (p) => `<section class="room" aria-labelledby="room-t">
   <figure class="room-view" data-room>
     <svg class="room-svg" viewBox="-80 0 160 90" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Line drawing of ${esc(p.title)} hung on a wall above a sideboard with a lamp, two books and a vase of blossom, to scale">
       <g class="room-far">
-        <rect x="-13.6" y="21.4" width="30" height="30" fill="#000" opacity=".1"/>
+        <rect x="-13.6" y="21.4" width="30" height="30" style="fill: var(--shadow)"/>
         <rect x="-15.2" y="19.8" width="30.4" height="30.4" fill="#fff"/>
         <image href="${pic(p.slug, true)}" x="-15" y="20" width="30" height="30" preserveAspectRatio="xMidYMid slice"/>
         <path class="l dim" d="M-18.5 20H-20.5M-19.5 20V50M-18.5 50H-20.5"/>
@@ -275,7 +275,7 @@ function printHTML(p) {
   <div class="print-info" data-arrive>
     <p class="print-no">No. ${esc(p.no)} of ${n}</p>
     <h1 class="print-t d" tabindex="-1">${esc(p.title)}</h1>
-    <p class="print-q">${esc(p.quote)}</p>
+    <p class="print-q"><q>${esc(p.quote)}</q></p>
     <div class="buy">
       <div class="buy-row"><p class="size">${esc(cat.size.label)}<span>${esc(cat.size.note)}</span></p><span class="stamp num">${money(price())}</span></div>
       ${shipHTML()}
@@ -349,13 +349,16 @@ ${howHTML()}`;
 // fanned out to pick from, a print coming out of the printer, a parcel on its way to a pin, a frame on a
 // nail. As the band scrolls into view the lines draw themselves one step after another, the prints fade
 // in, the sheet slides out, the parcel arrives and the frame swings to rest (.how.rise.in in style.css).
-// Every drawing is 160 × 120 units; class dr lines draw in (pathLength 1), pop parts fade in.
+// Every drawing is 160 × 120 units; class dr lines draw in (pathLength 1), pop parts fade in. Prints that
+// overlap fade in as one group, so their overlaps never show through.
 const MAKE_DAYS = "2 to 3 business days";
 const howArt = {
   pick: (a, b, c) => `
-    <g class="fan fan-l"><rect class="pop" x="55" y="30" width="50" height="50" fill="#fff"/><image class="pop" href="${pic(a.slug, true)}" x="55" y="30" width="50" height="50"/></g>
-    <g class="fan fan-r"><rect class="pop" x="55" y="30" width="50" height="50" fill="#fff"/><image class="pop" href="${pic(c.slug, true)}" x="55" y="30" width="50" height="50"/></g>
-    <g class="fan fan-m"><rect class="pop" x="55" y="30" width="50" height="50" fill="#fff"/><image class="pop" href="${pic(b.slug, true)}" x="55" y="30" width="50" height="50"/></g>
+    <g class="pop">
+    <g class="fan fan-l"><rect x="55" y="30" width="50" height="50" fill="#fff"/><image href="${pic(a.slug, true)}" x="55" y="30" width="50" height="50"/></g>
+    <g class="fan fan-r"><rect x="55" y="30" width="50" height="50" fill="#fff"/><image href="${pic(c.slug, true)}" x="55" y="30" width="50" height="50"/></g>
+    <g class="fan fan-m"><rect x="55" y="30" width="50" height="50" fill="#fff"/><image href="${pic(b.slug, true)}" x="55" y="30" width="50" height="50"/></g>
+    </g>
     <path class="dr" pathLength="1" d="M66 14l-3-6M80 11V4M94 14l3-6"/>
     <path class="pop cursor" d="M90 58v17l4.6-4.2 3.2 6.8 3-1.3-3.1-6.6h6.3Z"/>`,
   print: (a) => `
@@ -374,7 +377,7 @@ const howArt = {
     <path class="dr dim" pathLength="1" d="M14 112H146"/>
     <path class="dr dim" pathLength="1" d="M38 40H34M36 40V98M38 98H34"/>
     <circle class="pop dot" cx="80" cy="14" r="2.6"/>
-    <g class="frame"><path class="dr" pathLength="1" d="M80 14L54 40M80 14L106 40"/><path class="dr thick" pathLength="1" d="M48 40H112V100H48Z"/><rect class="pop" x="52" y="44" width="56" height="52" fill="#fff"/><image class="pop" href="${pic(a.slug, true)}" x="57" y="47" width="46" height="46"/></g>`,
+    <g class="frame"><path class="dr" pathLength="1" d="M80 14L54 40M80 14L106 40"/><path class="dr thick" pathLength="1" d="M48 40H112V100H48Z"/><g class="pop"><rect x="52" y="44" width="56" height="52" fill="#fff"/><image href="${pic(a.slug, true)}" x="57" y="47" width="46" height="46"/></g></g>`,
 };
 
 function howHTML() {
